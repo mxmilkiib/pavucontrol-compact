@@ -19,6 +19,7 @@
             <child>
               <object class="GtkImage" id="cardIconImage">
                 <property name="icon_name">gtk-missing-image</property>
+                <property name="icon_size">large</property>
               </object>
             </child>
             <child>

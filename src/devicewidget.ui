@@ -18,6 +18,7 @@
             <child>
               <object class="GtkImage" id="deviceIconImage">
                 <property name="icon_name">gtk-missing-image</property>
+                <property name="icon_size">large</property>
               </object>
             </child>
             <child>
