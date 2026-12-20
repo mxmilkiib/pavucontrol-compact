@@ -1282,6 +1282,33 @@ void MainWindow::updateDeviceVisibility() {
     idle_source = g_idle_add(idle_cb, this);
 }
 
+static Gtk::Separator *findRowSeparator(Gtk::Widget *row) {
+    for (Gtk::Widget *child = row->get_first_child(); child; child = child->get_next_sibling()) {
+        Gtk::Separator *separator = dynamic_cast<Gtk::Separator*>(child);
+        if (separator)
+            return separator;
+    }
+
+    return NULL;
+}
+
+static void updateTrailingSeparator(Gtk::Box *box) {
+    Gtk::Widget *lastVisibleRow = NULL;
+
+    for (Gtk::Widget *row = box->get_first_child(); row; row = row->get_next_sibling()) {
+        Gtk::Separator *separator = findRowSeparator(row);
+        if (!separator)
+            continue;
+
+        separator->set_visible(row->get_visible());
+        if (row->get_visible())
+            lastVisibleRow = row;
+    }
+
+    if (lastVisibleRow)
+        findRowSeparator(lastVisibleRow)->set_visible(false);
+}
+
 void MainWindow::reallyUpdateDeviceVisibility() {
     bool is_empty = true;
 
@@ -1395,6 +1422,12 @@ void MainWindow::reallyUpdateDeviceVisibility() {
         noSourcesLabel->show();
     else
         noSourcesLabel->hide();
+
+    updateTrailingSeparator(sinksVBox);
+    updateTrailingSeparator(sourcesVBox);
+    updateTrailingSeparator(streamsVBox);
+    updateTrailingSeparator(recsVBox);
+    updateTrailingSeparator(cardsVBox);
 
     /* Hmm, if I don't call hide()/show() here some widgets will never
      * get their proper space allocated */
