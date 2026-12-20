@@ -90,7 +90,7 @@ class MainWindow : public Gtk::Window {
     Gtk::ComboBox *sinkInputTypeComboBox, *sourceOutputTypeComboBox,
         *sinkTypeComboBox, *sourceTypeComboBox;
     Gtk::CheckButton *showVolumeMetersCheckButton,
-        *hideUnavailableCardProfilesCheckButton;
+        *hideUnavailableCardProfilesCheckButton, *hideAdvancedOptionsCheckButton;
     Gtk::Label *monoAudioLabel;
     Gtk::Switch *monoAudioSwitch;
     Gtk::Label *btAutoswitchLabel;
@@ -114,6 +114,7 @@ class MainWindow : public Gtk::Window {
     virtual void onSourceTypeComboBoxChanged();
     virtual void onShowVolumeMetersCheckButtonToggled();
     virtual void onHideUnavailableCardProfilesCheckButtonToggled();
+    virtual void onHideAdvancedOptionsCheckButtonToggled();
     virtual bool onMonoAudioStateSet(bool);
     virtual bool onBtAutoswitchSet(bool);
 

@@ -98,6 +98,7 @@ MainWindow::MainWindow(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Builder>
     notebook = x->get_widget<Gtk::Notebook>("notebook");
     showVolumeMetersCheckButton = x->get_widget<Gtk::CheckButton>("showVolumeMetersCheckButton");
     hideUnavailableCardProfilesCheckButton = x->get_widget<Gtk::CheckButton>("hideUnavailableCardProfilesCheckButton");
+    hideAdvancedOptionsCheckButton = x->get_widget<Gtk::CheckButton>("hideAdvancedOptionsCheckButton");
     monoAudioLabel = x->get_widget<Gtk::Label>("monoAudioLabel");
     monoAudioSwitch = x->get_widget<Gtk::Switch>("monoAudioSwitch");
     btAutoswitchLabel = x->get_widget<Gtk::Label>("btAutoswitchLabel");
@@ -114,6 +115,7 @@ MainWindow::MainWindow(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Builder>
     sourceTypeComboBox->signal_changed().connect(sigc::mem_fun(*this, &MainWindow::onSourceTypeComboBoxChanged));
     showVolumeMetersCheckButton->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::onShowVolumeMetersCheckButtonToggled));
     hideUnavailableCardProfilesCheckButton->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::onHideUnavailableCardProfilesCheckButtonToggled));
+    hideAdvancedOptionsCheckButton->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::onHideAdvancedOptionsCheckButtonToggled));
 
 #if HAVE_PULSE_MESSAGING_API
     monoAudioSwitch->signal_state_set().connect(sigc::mem_fun(*this, &MainWindow::onMonoAudioStateSet), false);
@@ -143,6 +145,9 @@ MainWindow::MainWindow(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Builder>
         }
         if (g_key_file_has_key(config, "window", "hideUnavailableCardProfiles", NULL)) {
             hideUnavailableCardProfilesCheckButton->set_active(g_key_file_get_boolean(config, "window", "hideUnavailableCardProfiles", NULL));
+        }
+        if (g_key_file_has_key(config, "window", "hideAdvancedOptions", NULL)) {
+            hideAdvancedOptionsCheckButton->set_active(g_key_file_get_boolean(config, "window", "hideAdvancedOptions", NULL));
         }
 
         int default_width, default_height;
@@ -248,6 +253,7 @@ MainWindow::~MainWindow() {
     g_key_file_set_integer(config, "window", "sourceType", sourceTypeComboBox->get_active_row_number());
     g_key_file_set_integer(config, "window", "showVolumeMeters", showVolumeMetersCheckButton->get_active());
     g_key_file_set_integer(config, "window", "hideUnavailableCardProfiles", hideUnavailableCardProfilesCheckButton->get_active());
+    g_key_file_set_integer(config, "window", "hideAdvancedOptions", hideAdvancedOptionsCheckButton->get_active());
 
     gsize filelen;
     GError *err = NULL;
@@ -1479,6 +1485,16 @@ void MainWindow::onHideUnavailableCardProfilesCheckButtonToggled() {
         cw->hideUnavailableProfiles = state;
         cw->prepareMenu();
     }
+}
+
+
+void MainWindow::onHideAdvancedOptionsCheckButtonToggled() {
+    bool state = hideAdvancedOptionsCheckButton->get_active();
+
+    for (std::map<uint32_t, SinkWidget*>::iterator it = sinkWidgets.begin() ; it != sinkWidgets.end(); it++)
+        it->second->setAdvancedOptionsHidden(state);
+    for (std::map<uint32_t, SourceWidget*>::iterator it = sourceWidgets.begin() ; it != sourceWidgets.end(); it++)
+        it->second->setAdvancedOptionsHidden(state);
 }
 
 bool MainWindow::onMonoAudioStateSet(bool state) {

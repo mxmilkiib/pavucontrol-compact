@@ -34,7 +34,8 @@
 DeviceWidget::DeviceWidget(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Builder>& x) :
     MinimalStreamWidget(cobject),
     offsetButtonEnabled(false),
-    mDigital(false) {
+    mDigital(false),
+    mAdvancedOptionsHidden(false) {
 
     /* MinimalStreamWidget member variables. */
     channelsVBox = x->get_widget<Gtk::Box>("deviceChannelsVBox");
@@ -94,6 +95,7 @@ DeviceWidget::DeviceWidget(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Buil
 void DeviceWidget::init(MainWindow* mainWindow, Glib::ustring deviceType) {
     mpMainWindow = mainWindow;
     mDeviceType = deviceType;
+    setAdvancedOptionsHidden(mpMainWindow->hideAdvancedOptionsCheckButton->get_active());
 
     MinimalStreamWidget::init();
 }
@@ -207,6 +209,11 @@ void DeviceWidget::setBaseVolume(pa_volume_t v) {
         channelWidgets[i]->setBaseVolume(v);
 }
 
+void DeviceWidget::setAdvancedOptionsHidden(bool hidden) {
+    mAdvancedOptionsHidden = hidden;
+    updateAdvancedOptionsVisibility();
+}
+
 void DeviceWidget::prepareMenu() {
     int idx = 0;
     int active_idx = -1;
@@ -312,7 +319,7 @@ void DeviceWidget::updateAdvancedOptionsVisibility() {
         visible = true;
     }
 
-    if (visible)
+    if (visible && !mAdvancedOptionsHidden)
         advancedOptions->show();
     else
         advancedOptions->hide();

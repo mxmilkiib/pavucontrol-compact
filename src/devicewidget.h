@@ -71,6 +71,7 @@ class DeviceWidget : public MinimalStreamWidget {
     Glib::ustring activePort;
 
     void prepareMenu();
+    void setAdvancedOptionsHidden(bool hidden);
 
     void openRenamePopup(const Glib::VariantBase &parameter);
 
@@ -112,6 +113,7 @@ class DeviceWidget : public MinimalStreamWidget {
 
   private:
     Glib::ustring mDeviceType;
+    bool mAdvancedOptionsHidden;
 };
 
 class RenameWindow : public Gtk::ApplicationWindow {

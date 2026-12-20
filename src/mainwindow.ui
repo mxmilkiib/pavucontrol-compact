@@ -425,6 +425,13 @@
                                         <property name="active">0</property>
                                       </object>
                                     </child>
+                                    <child>
+                                      <object class="GtkCheckButton" id="hideAdvancedOptionsCheckButton">
+                                        <property name="label" translatable="yes">Hide advanced device options</property>
+                                        <property name="focusable">1</property>
+                                        <property name="active">0</property>
+                                      </object>
+                                    </child>
                                   </object>
                                 </child>
                               </object>
