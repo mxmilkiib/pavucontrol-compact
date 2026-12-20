@@ -46,6 +46,45 @@ PavuApplication::PavuApplication() :
     m(NULL) {
 }
 
+static void apply_breeze_scrollbar_margin_workaround()
+{
+    static bool applied = false;
+
+    if (applied)
+        return;
+
+    auto settings = Gtk::Settings::get_default();
+    if (!settings)
+        return;
+
+    auto themeName = settings->property_gtk_theme_name().get_value();
+    const char *themeEnv = g_getenv("GTK_THEME");
+    if (themeEnv && *themeEnv)
+        themeName = themeEnv;
+
+    if (themeName.find("Breeze") != 0)
+        return;
+
+    auto provider = Gtk::CssProvider::create();
+    provider->load_from_string(R"css(
+:not(webkitwebview) scrollbar slider {
+  margin-left: -8px;
+  margin-right: -8px;
+}
+
+:not(webkitwebview) scrollbar.horizontal slider {
+  margin-left: -6px;
+  margin-right: -6px;
+  margin-top: -8px;
+  margin-bottom: -8px;
+}
+)css");
+
+    Gtk::StyleProvider::add_provider_for_display(Gdk::Display::get_default(), provider,
+                                                 GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    applied = true;
+}
+
 /*
  * Create the main window and connect its "on_close_window" signal to our cleanup
  * function
@@ -70,6 +109,8 @@ MainWindow* PavuApplication::create_window()
  */
 void PavuApplication::on_activate()
 {
+    apply_breeze_scrollbar_margin_workaround();
+
     /* See if we are already running */
     if (mainWindow == NULL) {
         /* We aren't. Create the main window */
