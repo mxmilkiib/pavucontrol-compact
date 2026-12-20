@@ -45,6 +45,7 @@ class ChannelWidget : public Gtk::Widget {
     MinimalStreamWidget *minimalStreamWidget;
 
     void onVolumeScaleValueChanged();
+    void onVolumeResetPressed(gint n_press, gdouble, gdouble);
 
     bool can_decibel;
     bool volumeScaleEnabled;
@@ -55,6 +56,7 @@ class ChannelWidget : public Gtk::Widget {
 
   private:
     pa_volume_t currentVolume;
+    Glib::RefPtr<Gtk::GestureClick> volumeResetGesture;
     static ChannelWidget *createOne(MinimalStreamWidget *owner,
                                     int channelIndex,
                                     pa_channel_position channelPosition,

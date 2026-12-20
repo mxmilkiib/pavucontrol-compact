@@ -45,6 +45,12 @@ ChannelWidget::ChannelWidget(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Bu
     setBaseVolume(PA_VOLUME_NORM);
 
     volumeScale->signal_value_changed().connect(sigc::mem_fun(*this, &ChannelWidget::onVolumeScaleValueChanged));
+
+    volumeResetGesture = Gtk::GestureClick::create();
+    volumeResetGesture->set_button(GDK_BUTTON_PRIMARY);
+    volumeResetGesture->set_propagation_phase(Gtk::PropagationPhase::CAPTURE);
+    volumeResetGesture->signal_pressed().connect(sigc::mem_fun(*this, &ChannelWidget::onVolumeResetPressed));
+    volumeScale->add_controller(volumeResetGesture);
 }
 
 ChannelWidget* ChannelWidget::createOne(MinimalStreamWidget *owner, int channelIndex, pa_channel_position channelPosition, bool can_decibel) {
@@ -121,6 +127,15 @@ void ChannelWidget::onVolumeScaleValueChanged() {
     pa_volume_t volume = (pa_volume_t) volumeScale->get_value();
     if (volume != currentVolume)
         minimalStreamWidget->updateChannelVolume(channel, volume);
+}
+
+void ChannelWidget::onVolumeResetPressed(gint n_press, gdouble, gdouble) {
+
+    if (n_press != 2)
+        return;
+
+    volumeScale->set_value(PA_VOLUME_NORM);
+    volumeResetGesture->set_state(Gtk::EventSequenceState::CLAIMED);
 }
 
 void ChannelWidget::set_sensitive(bool enabled) {
