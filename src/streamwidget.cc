@@ -44,6 +44,12 @@ StreamWidget::StreamWidget(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Buil
     directionLabel = x->get_widget<Gtk::Label>("directionLabel");
     deviceComboBox = x->get_widget<Gtk::ComboBoxText>("deviceComboBox");
 
+    for (auto cell : deviceComboBox->get_cells()) {
+        auto textCell = dynamic_cast<Gtk::CellRendererText*>(cell);
+        if (textCell)
+            textCell->property_ellipsize().set_value(Pango::EllipsizeMode::END);
+    }
+
     muteToggleButton->signal_clicked().connect(sigc::mem_fun(*this, &StreamWidget::onMuteToggleButton));
     lockToggleButton->signal_clicked().connect(sigc::mem_fun(*this, &StreamWidget::onLockToggleButton));
     deviceComboBox->signal_changed().connect(sigc::mem_fun(*this, &StreamWidget::onDeviceComboBoxChanged));

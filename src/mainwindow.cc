@@ -216,15 +216,11 @@ bool MainWindow::on_key_press_event(guint keyval, guint keycode, Gdk::ModifierTy
             case GDK_KEY_KP_1:
             case GDK_KEY_KP_2:
             case GDK_KEY_KP_3:
-            case GDK_KEY_KP_4:
-            case GDK_KEY_KP_5:
                 notebook->set_current_page(keyval - GDK_KEY_KP_1);
                 return true;
             case GDK_KEY_1:
             case GDK_KEY_2:
             case GDK_KEY_3:
-            case GDK_KEY_4:
-            case GDK_KEY_5:
                 notebook->set_current_page(keyval - GDK_KEY_1);
                 return true;
             case GDK_KEY_W:
@@ -352,9 +348,9 @@ void MainWindow::selectBestTab() {
     else if (sourceOutputWidgets.size() > 0)
         notebook->set_current_page(1);
     else if (sourceWidgets.size() > 0 && sinkWidgets.size() == 0)
-        notebook->set_current_page(3);
+        notebook->set_current_page(1);
     else
-        notebook->set_current_page(2);
+        notebook->set_current_page(0);
 }
 
 void MainWindow::selectTab(int tab_number) {

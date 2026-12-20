@@ -31,14 +31,35 @@
                         <property name="child">
                           <object class="GtkViewport">
                             <property name="child">
-                              <object class="GtkBox" id="streamsVBox">
-                                <property name="orientation">vertical</property>
+                              <object class="GtkBox">
+                                <property name="orientation">horizontal</property>
+                                <property name="homogeneous">1</property>
                                 <child>
-                                  <object class="GtkLabel" id="noStreamsLabel">
-                                    <property name="vexpand">1</property>
-                                    <property name="sensitive">0</property>
-                                    <property name="label" translatable="yes">&lt;i&gt;No application is currently playing audio.&lt;/i&gt;</property>
-                                    <property name="use_markup">1</property>
+                                  <object class="GtkBox" id="streamsVBox">
+                                    <property name="hexpand">1</property>
+                                    <property name="orientation">vertical</property>
+                                    <child>
+                                      <object class="GtkLabel" id="noStreamsLabel">
+                                        <property name="vexpand">1</property>
+                                        <property name="sensitive">0</property>
+                                        <property name="label" translatable="yes">&lt;i&gt;No application is currently playing audio.&lt;/i&gt;</property>
+                                        <property name="use_markup">1</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox" id="sinksVBox">
+                                    <property name="hexpand">1</property>
+                                    <property name="orientation">vertical</property>
+                                    <child>
+                                      <object class="GtkLabel" id="noSinksLabel">
+                                        <property name="vexpand">1</property>
+                                        <property name="sensitive">0</property>
+                                        <property name="label" translatable="yes">&lt;i&gt;No output devices available&lt;/i&gt;</property>
+                                        <property name="use_markup">1</property>
+                                      </object>
+                                    </child>
                                   </object>
                                 </child>
                               </object>
@@ -55,10 +76,10 @@
                     <child>
                       <object class="GtkBox">
                         <property name="spacing">6</property>
-                        <property name="margin-top">12</property>
-                        <property name="margin-bottom">12</property>
-                        <property name="margin-start">12</property>
-                        <property name="margin-end">12</property>
+                        <property name="margin-top">2</property>
+                        <property name="margin-bottom">2</property>
+                        <property name="margin-start">2</property>
+                        <property name="margin-end">2</property>
                         <property name="valign">center</property>
                         <child>
                           <object class="GtkLabel">
@@ -100,147 +121,13 @@
                         </child>
                       </object>
                     </child>
-                  </object>
-                </property>
-                <property name="tab">
-                  <object class="GtkLabel">
-                    <property name="label" translatable="yes">_Playback</property>
-                    <property name="use_underline">1</property>
-                  </object>
-                </property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkNotebookPage">
-                <property name="child">
-                  <object class="GtkBox">
-                    <property name="orientation">vertical</property>
-                    <child>
-                      <object class="GtkScrolledWindow">
-                        <property name="vexpand">1</property>
-                        <property name="focusable">1</property>
-                        <property name="child">
-                          <object class="GtkViewport">
-                            <property name="child">
-                              <object class="GtkBox" id="recsVBox">
-                                <property name="orientation">vertical</property>
-                                <child>
-                                  <object class="GtkLabel" id="noRecsLabel">
-                                    <property name="vexpand">1</property>
-                                    <property name="sensitive">0</property>
-                                    <property name="label" translatable="yes">&lt;i&gt;No application is currently recording audio.&lt;/i&gt;</property>
-                                    <property name="use_markup">1</property>
-                                  </object>
-                                </child>
-                              </object>
-                            </property>
-                          </object>
-                        </property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkSeparator">
-                        <property name="valign">center</property>
-                      </object>
-                    </child>
                     <child>
                       <object class="GtkBox">
                         <property name="spacing">6</property>
-                        <property name="margin-top">12</property>
-                        <property name="margin-bottom">12</property>
-                        <property name="margin-start">12</property>
-                        <property name="margin-end">12</property>
-                        <property name="valign">center</property>
-                        <child>
-                          <object class="GtkLabel">
-                            <property name="hexpand">1</property>
-                            <property name="label" translatable="yes">&lt;b&gt;_Show:&lt;/b&gt;</property>
-                            <property name="use_markup">1</property>
-                            <property name="use_underline">1</property>
-                            <property name="xalign">1</property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkComboBox" id="sourceOutputTypeComboBox">
-                            <property name="hexpand">1</property>
-                            <property name="model">
-                              <object class="GtkListStore">
-                                <columns>
-                                  <column type="gchararray"/>
-                                </columns>
-                                <data>
-                                  <row>
-                                    <col id="0" translatable="yes">All Streams</col>
-                                  </row>
-                                  <row>
-                                    <col id="0" translatable="yes">Applications</col>
-                                  </row>
-                                  <row>
-                                    <col id="0" translatable="yes">Virtual Streams</col>
-                                  </row>
-                                </data>
-                              </object>
-                            </property>
-                            <child>
-                              <object class="GtkCellRendererText"/>
-                              <attributes>
-                                <attribute name="text">0</attribute>
-                              </attributes>
-                            </child>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
-                  </object>
-                </property>
-                <property name="tab">
-                  <object class="GtkLabel">
-                    <property name="label" translatable="yes">_Recording</property>
-                    <property name="use_underline">1</property>
-                  </object>
-                </property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkNotebookPage">
-                <property name="child">
-                  <object class="GtkBox">
-                    <property name="orientation">vertical</property>
-                    <child>
-                      <object class="GtkScrolledWindow">
-                        <property name="vexpand">1</property>
-                        <property name="focusable">1</property>
-                        <property name="child">
-                          <object class="GtkViewport">
-                            <property name="child">
-                              <object class="GtkBox" id="sinksVBox">
-                                <property name="orientation">vertical</property>
-                                <child>
-                                  <object class="GtkLabel" id="noSinksLabel">
-                                    <property name="vexpand">1</property>
-                                    <property name="sensitive">0</property>
-                                    <property name="label" translatable="yes">&lt;i&gt;No output devices available&lt;/i&gt;</property>
-                                    <property name="use_markup">1</property>
-                                  </object>
-                                </child>
-                              </object>
-                            </property>
-                          </object>
-                        </property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkSeparator">
-                        <property name="valign">center</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkBox">
-                        <property name="spacing">6</property>
-                        <property name="margin-top">12</property>
-                        <property name="margin-bottom">12</property>
-                        <property name="margin-start">12</property>
-                        <property name="margin-end">12</property>
+                        <property name="margin-top">2</property>
+                        <property name="margin-bottom">2</property>
+                        <property name="margin-start">2</property>
+                        <property name="margin-end">2</property>
                         <property name="valign">center</property>
                         <child>
                           <object class="GtkLabel">
@@ -287,7 +174,7 @@
                 </property>
                 <property name="tab">
                   <object class="GtkLabel">
-                    <property name="label" translatable="yes">_Output Devices</property>
+                    <property name="label" translatable="yes">_Playback</property>
                     <property name="use_underline">1</property>
                   </object>
                 </property>
@@ -305,14 +192,35 @@
                         <property name="child">
                           <object class="GtkViewport">
                             <property name="child">
-                              <object class="GtkBox" id="sourcesVBox">
-                                <property name="orientation">vertical</property>
+                              <object class="GtkBox">
+                                <property name="orientation">horizontal</property>
+                                <property name="homogeneous">1</property>
                                 <child>
-                                  <object class="GtkLabel" id="noSourcesLabel">
-                                    <property name="vexpand">1</property>
-                                    <property name="sensitive">0</property>
-                                    <property name="label" translatable="yes">&lt;i&gt;No input devices available&lt;/i&gt;</property>
-                                    <property name="use_markup">1</property>
+                                  <object class="GtkBox" id="recsVBox">
+                                    <property name="hexpand">1</property>
+                                    <property name="orientation">vertical</property>
+                                    <child>
+                                      <object class="GtkLabel" id="noRecsLabel">
+                                        <property name="vexpand">1</property>
+                                        <property name="sensitive">0</property>
+                                        <property name="label" translatable="yes">&lt;i&gt;No application is currently recording audio.&lt;/i&gt;</property>
+                                        <property name="use_markup">1</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox" id="sourcesVBox">
+                                    <property name="hexpand">1</property>
+                                    <property name="orientation">vertical</property>
+                                    <child>
+                                      <object class="GtkLabel" id="noSourcesLabel">
+                                        <property name="vexpand">1</property>
+                                        <property name="sensitive">0</property>
+                                        <property name="label" translatable="yes">&lt;i&gt;No input devices available&lt;/i&gt;</property>
+                                        <property name="use_markup">1</property>
+                                      </object>
+                                    </child>
                                   </object>
                                 </child>
                               </object>
@@ -329,10 +237,58 @@
                     <child>
                       <object class="GtkBox">
                         <property name="spacing">6</property>
-                        <property name="margin-top">12</property>
-                        <property name="margin-bottom">12</property>
-                        <property name="margin-start">12</property>
-                        <property name="margin-end">12</property>
+                        <property name="margin-top">2</property>
+                        <property name="margin-bottom">2</property>
+                        <property name="margin-start">2</property>
+                        <property name="margin-end">2</property>
+                        <property name="valign">center</property>
+                        <child>
+                          <object class="GtkLabel">
+                            <property name="hexpand">1</property>
+                            <property name="label" translatable="yes">&lt;b&gt;_Show:&lt;/b&gt;</property>
+                            <property name="use_markup">1</property>
+                            <property name="use_underline">1</property>
+                            <property name="xalign">1</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkComboBox" id="sourceOutputTypeComboBox">
+                            <property name="hexpand">1</property>
+                            <property name="model">
+                              <object class="GtkListStore">
+                                <columns>
+                                  <column type="gchararray"/>
+                                </columns>
+                                <data>
+                                  <row>
+                                    <col id="0" translatable="yes">All Streams</col>
+                                  </row>
+                                  <row>
+                                    <col id="0" translatable="yes">Applications</col>
+                                  </row>
+                                  <row>
+                                    <col id="0" translatable="yes">Virtual Streams</col>
+                                  </row>
+                                </data>
+                              </object>
+                            </property>
+                            <child>
+                              <object class="GtkCellRendererText"/>
+                              <attributes>
+                                <attribute name="text">0</attribute>
+                              </attributes>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="spacing">6</property>
+                        <property name="margin-top">2</property>
+                        <property name="margin-bottom">2</property>
+                        <property name="margin-start">2</property>
+                        <property name="margin-end">2</property>
                         <property name="valign">center</property>
                         <child>
                           <object class="GtkLabel">
@@ -385,7 +341,7 @@
                 </property>
                 <property name="tab">
                   <object class="GtkLabel">
-                    <property name="label" translatable="yes">_Input Devices</property>
+                    <property name="label" translatable="yes">_Recording</property>
                     <property name="use_underline">1</property>
                   </object>
                 </property>
