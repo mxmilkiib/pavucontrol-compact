@@ -61,6 +61,7 @@
                 <child>
                   <object class="GtkToggleButton" id="streamMuteToggleButton">
                     <property name="halign">center</property>
+                    <property name="valign">center</property>
                     <property name="focusable">1</property>
                     <property name="tooltip_text" translatable="yes">Mute audio</property>
                     <property name="has-frame">0</property>
@@ -75,6 +76,7 @@
                 <child>
                   <object class="GtkToggleButton" id="streamLockToggleButton">
                     <property name="halign">center</property>
+                    <property name="valign">center</property>
                     <property name="focusable">1</property>
                     <property name="tooltip_text" translatable="yes">Lock channels together</property>
                     <property name="has-frame">0</property>

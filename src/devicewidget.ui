@@ -15,6 +15,7 @@
           <object class="GtkBox">
             <property name="valign">center</property>
             <property name="spacing">6</property>
+            <property name="margin-bottom">3</property>
             <child>
               <object class="GtkImage" id="deviceIconImage">
                 <property name="icon_name">gtk-missing-image</property>
@@ -45,6 +46,7 @@
                 <child>
                   <object class="GtkToggleButton" id="deviceMuteToggleButton">
                     <property name="halign">center</property>
+                    <property name="valign">center</property>
                     <property name="focusable">1</property>
                     <property name="tooltip_text" translatable="yes">Mute audio</property>
                     <property name="has-frame">0</property>
@@ -59,6 +61,7 @@
                 <child>
                   <object class="GtkToggleButton" id="deviceLockToggleButton">
                     <property name="halign">center</property>
+                    <property name="valign">center</property>
                     <property name="focusable">1</property>
                     <property name="tooltip_text" translatable="yes">Lock channels together</property>
                     <property name="has-frame">0</property>
@@ -74,6 +77,7 @@
                 <child>
                   <object class="GtkToggleButton" id="defaultToggleButton">
                     <property name="halign">center</property>
+                    <property name="valign">center</property>
                     <property name="focusable">1</property>
                     <property name="tooltip_text" translatable="yes">Set as default</property>
                     <child>
