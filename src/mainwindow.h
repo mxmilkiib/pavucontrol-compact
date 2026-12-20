@@ -82,6 +82,7 @@ class MainWindow : public Gtk::Window {
     void removeAllWidgets();
 
     void setConnectingMessage(const char *string = NULL);
+    void presentInitially();
 
     Gtk::Notebook *notebook;
     Gtk::Box *streamsVBox, *recsVBox, *sinksVBox, *sourcesVBox, *cardsVBox;
@@ -147,8 +148,15 @@ class MainWindow : public Gtk::Window {
                                     Gdk::ModifierType state);
 
   private:
+    bool presentInitialWindow();
+    void adjustInitialWindowHeight();
+    bool resetInitialHeightConstraint();
+
     gboolean m_connected;
     gchar *m_config_filename;
+    bool mInitialWindowPresented;
+    bool mInitialPresentationPending;
+    Gtk::ScrolledWindow *mInitialHeightScrolledWindow;
 };
 
 #endif

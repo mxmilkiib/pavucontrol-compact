@@ -144,6 +144,8 @@ void PavuApplication::on_activate()
     apply_compact_scale_style();
     apply_breeze_scrollbar_margin_workaround();
 
+    bool newWindow = false;
+
     /* See if we are already running */
     if (mainWindow == NULL) {
         /* We aren't. Create the main window */
@@ -151,13 +153,17 @@ void PavuApplication::on_activate()
 
         /* and register it in the Gtk::Application */
         add_window(*mainWindow);
+        newWindow = true;
     } else if (tab != -1) {
         /* We are, and a specific tab has been requested. Select it. */
         mainWindow->selectTab(tab);
     }
 
     /* Present the main window. */
-    mainWindow->present();
+    if (newWindow)
+        mainWindow->presentInitially();
+    else
+        mainWindow->present();
 }
 
 /* "on_close_window" signal handler

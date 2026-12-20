@@ -75,7 +75,10 @@ MainWindow::MainWindow(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Builder>
     eventRoleWidget(NULL),
     canRenameDevices(false),
     m_connected(false),
-    m_config_filename(NULL) {
+    m_config_filename(NULL),
+    mInitialWindowPresented(false),
+    mInitialPresentationPending(false),
+    mInitialHeightScrolledWindow(NULL) {
 #ifdef HAVE_LIBCANBERRA
     ca_context_create(&canberraContext);
     ca_context_set_driver(canberraContext, "pulse");
@@ -211,7 +214,8 @@ MainWindow* MainWindow::create(bool maximize) {
 void MainWindow::on_realize() {
     Gtk::Window::on_realize();
 
-    set_cursor(Gdk::Cursor::create("wait"));
+    if (!m_connected)
+        set_cursor(Gdk::Cursor::create("wait"));
 }
 
 bool MainWindow::on_key_press_event(guint keyval, guint keycode, Gdk::ModifierType state) {
@@ -1172,12 +1176,97 @@ gboolean idle_cb(gpointer data) {
     return FALSE;
 }
 
+void MainWindow::presentInitially() {
+    if (mInitialWindowPresented || mInitialPresentationPending)
+        return;
+
+    mInitialPresentationPending = true;
+    Glib::signal_timeout().connect(sigc::mem_fun(*this, &MainWindow::presentInitialWindow), 500);
+
+    if (m_connected)
+        Glib::signal_timeout().connect(sigc::mem_fun(*this, &MainWindow::presentInitialWindow), 100);
+}
+
+bool MainWindow::presentInitialWindow() {
+    if (mInitialWindowPresented)
+        return false;
+
+    mInitialWindowPresented = true;
+    mInitialPresentationPending = false;
+
+    if (m_connected)
+        adjustInitialWindowHeight();
+
+    present();
+
+    if (mInitialHeightScrolledWindow)
+        Glib::signal_timeout().connect(sigc::mem_fun(*this, &MainWindow::resetInitialHeightConstraint), 250);
+
+    return false;
+}
+
+void MainWindow::adjustInitialWindowHeight() {
+    Gtk::Widget *firstColumn;
+
+    switch (notebook->get_current_page()) {
+        case 0:
+            firstColumn = streamsVBox;
+            break;
+        case 1:
+            firstColumn = recsVBox;
+            break;
+        case 2:
+            firstColumn = cardsVBox;
+            break;
+        default:
+            return;
+    }
+
+    Gtk::Widget *content = firstColumn->get_parent();
+    Gtk::Widget *viewport = content ? content->get_parent() : NULL;
+    Gtk::ScrolledWindow *scrolledWindow = dynamic_cast<Gtk::ScrolledWindow*>(viewport ? viewport->get_parent() : NULL);
+    if (!scrolledWindow)
+        return;
+
+    Gtk::Requisition minimumSize, naturalSize;
+    content->get_preferred_size(minimumSize, naturalSize);
+    if (naturalSize.get_height() <= 0)
+        return;
+
+    scrolledWindow->set_min_content_height(naturalSize.get_height());
+
+    int width, height;
+    get_default_size(width, height);
+
+    int minimumHeight, naturalHeight, minimumBaseline, naturalBaseline;
+    measure(Gtk::Orientation::VERTICAL, width, minimumHeight, naturalHeight, minimumBaseline, naturalBaseline);
+    if (naturalHeight > height)
+        set_default_size(width, naturalHeight);
+
+    mInitialHeightScrolledWindow = scrolledWindow;
+}
+
+bool MainWindow::resetInitialHeightConstraint() {
+    if (mInitialHeightScrolledWindow) {
+        mInitialHeightScrolledWindow->set_min_content_height(-1);
+        mInitialHeightScrolledWindow = NULL;
+    }
+
+    return false;
+}
+
 void MainWindow::setConnectionState(gboolean connected) {
+    if (!connected && !mInitialWindowPresented && mInitialPresentationPending)
+        presentInitialWindow();
+
     if (m_connected != connected) {
         m_connected = connected;
         if (m_connected) {
             connectingLabel->hide();
             notebook->show();
+
+            if (!mInitialWindowPresented && mInitialPresentationPending)
+                Glib::signal_timeout().connect(sigc::mem_fun(*this, &MainWindow::presentInitialWindow), 100);
         } else {
             notebook->hide();
             connectingLabel->show();
