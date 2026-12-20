@@ -811,7 +811,7 @@ void MainWindow::updateSource(const pa_source_info &info) {
 }
 
 void MainWindow::setIconFromProplist(Gtk::Image *icon, pa_proplist *l, const char *def) {
-    const char *t;
+    const char *t = NULL;
 
     if ((t = pa_proplist_gets(l, PA_PROP_MEDIA_ICON_NAME)))
         goto finish;
@@ -843,6 +843,9 @@ void MainWindow::setIconFromProplist(Gtk::Image *icon, pa_proplist *l, const cha
             goto finish;
         }
     }
+
+    if ((t = pa_proplist_gets(l, PA_PROP_APPLICATION_PROCESS_BINARY)))
+        goto finish;
 
 finish:
     set_icon_name_default(icon, t, def);
