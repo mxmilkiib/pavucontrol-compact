@@ -34,6 +34,7 @@
                               <object class="GtkBox">
                                 <property name="orientation">horizontal</property>
                                 <property name="homogeneous">1</property>
+                                <property name="spacing">6</property>
                                 <child>
                                   <object class="GtkBox" id="streamsVBox">
                                     <property name="hexpand">1</property>
@@ -83,7 +84,6 @@
                         <property name="valign">center</property>
                         <child>
                           <object class="GtkLabel">
-                            <property name="hexpand">1</property>
                             <property name="label" translatable="yes">&lt;b&gt;_Show:&lt;/b&gt;</property>
                             <property name="use_markup">1</property>
                             <property name="use_underline">1</property>
@@ -119,19 +119,9 @@
                             </child>
                           </object>
                         </child>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkBox">
-                        <property name="spacing">6</property>
-                        <property name="margin-top">2</property>
-                        <property name="margin-bottom">2</property>
-                        <property name="margin-start">2</property>
-                        <property name="margin-end">2</property>
-                        <property name="valign">center</property>
                         <child>
                           <object class="GtkLabel">
-                            <property name="hexpand">1</property>
+                            <property name="margin-start">12</property>
                             <property name="label" translatable="yes">&lt;b&gt;S_how:&lt;/b&gt;</property>
                             <property name="use_markup">1</property>
                             <property name="use_underline">1</property>
@@ -195,6 +185,7 @@
                               <object class="GtkBox">
                                 <property name="orientation">horizontal</property>
                                 <property name="homogeneous">1</property>
+                                <property name="spacing">6</property>
                                 <child>
                                   <object class="GtkBox" id="recsVBox">
                                     <property name="hexpand">1</property>
@@ -244,7 +235,6 @@
                         <property name="valign">center</property>
                         <child>
                           <object class="GtkLabel">
-                            <property name="hexpand">1</property>
                             <property name="label" translatable="yes">&lt;b&gt;_Show:&lt;/b&gt;</property>
                             <property name="use_markup">1</property>
                             <property name="use_underline">1</property>
@@ -280,19 +270,9 @@
                             </child>
                           </object>
                         </child>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkBox">
-                        <property name="spacing">6</property>
-                        <property name="margin-top">2</property>
-                        <property name="margin-bottom">2</property>
-                        <property name="margin-start">2</property>
-                        <property name="margin-end">2</property>
-                        <property name="valign">center</property>
                         <child>
                           <object class="GtkLabel">
-                            <property name="hexpand">1</property>
+                            <property name="margin-start">12</property>
                             <property name="label" translatable="yes">&lt;b&gt;Sho_w:&lt;/b&gt;</property>
                             <property name="use_markup">1</property>
                             <property name="use_underline">1</property>
