@@ -46,6 +46,38 @@ PavuApplication::PavuApplication() :
     m(NULL) {
 }
 
+static void apply_compact_scale_style()
+{
+    static bool applied = false;
+
+    if (applied)
+        return;
+
+    auto provider = Gtk::CssProvider::create();
+    provider->load_from_string(R"css(
+scale.horizontal {
+  margin-top: 2px;
+  padding: 0 12px;
+}
+
+scale.horizontal trough {
+  min-height: 16px;
+}
+
+scale.horizontal > marks.bottom {
+  margin-top: -8px;
+}
+
+scale.horizontal > marks.bottom indicator {
+  min-height: 8px;
+}
+)css");
+
+    Gtk::StyleProvider::add_provider_for_display(Gdk::Display::get_default(), provider,
+                                                 GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    applied = true;
+}
+
 static void apply_breeze_scrollbar_margin_workaround()
 {
     static bool applied = false;
@@ -109,6 +141,7 @@ MainWindow* PavuApplication::create_window()
  */
 void PavuApplication::on_activate()
 {
+    apply_compact_scale_style();
     apply_breeze_scrollbar_margin_workaround();
 
     /* See if we are already running */
