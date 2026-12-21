@@ -1417,43 +1417,33 @@ template <typename T>
 static void updateDeviceComboBoxWidths(const std::map<uint32_t, T*>& widgets) {
     constexpr int decorationWidth = 27;
     constexpr int textPadding = 4;
-    int maxWidthChars = 16;
-    int digitsWidth = 0;
-    int availableWidth = -1;
 
     for (const auto& i : widgets) {
         Gtk::ComboBoxText *comboBox = i.second->deviceComboBox;
         const Glib::ustring activeText = comboBox->get_active_text();
 
-        if (!activeText.empty()) {
-            int textWidth = 0, textHeight = 0, width = 0, height = 0;
-            comboBox->create_pango_layout(activeText)->get_pixel_size(textWidth, textHeight);
-            comboBox->create_pango_layout("0123456789")->get_pixel_size(width, height);
-            digitsWidth = std::max(digitsWidth, width);
+        if (activeText.empty())
+            continue;
 
-            if (width > 0) {
-                const int widthChars = (textWidth * 10 + width - 1) / width + 1;
-                maxWidthChars = std::max(maxWidthChars, widthChars);
-            } else {
-                maxWidthChars = std::max(maxWidthChars, static_cast<int>(g_utf8_strlen(activeText.c_str(), -1)));
-            }
-        }
+        int textWidth = 0, textHeight = 0;
+        comboBox->create_pango_layout(activeText)->get_pixel_size(textWidth, textHeight);
 
-        const int available = deviceComboBoxAvailableWidth(comboBox);
-        if (available > 0)
-            availableWidth = availableWidth < 0 ? available : std::min(availableWidth, available);
-    }
+        const int availableWidth = deviceComboBoxAvailableWidth(comboBox);
+        if (availableWidth <= 0 || textWidth <= 0)
+            continue;
 
-    if (availableWidth <= 0 || digitsWidth <= 0)
-        return;
+        /* The cell renders its text inset by horizontal padding, so the width
+         * needed for the full text is larger than the measured text width. */
+        const int ownPixels = textWidth + 24;
 
-    const int availableChars = std::max(16, (availableWidth - decorationWidth - textPadding) * 10 / digitsWidth);
-    const int widthChars = std::min(maxWidthChars, availableChars);
+        /* The closed button may use at most half of the space the stream title
+         * would otherwise occupy, truncating the device name beyond that. */
+        const int capPixels = availableWidth / 2 - decorationWidth - textPadding;
+        const int widthPixels = std::max(24, std::min(ownPixels, capPixels));
 
-    for (const auto& i : widgets) {
         bool resetWidthMeasurements = false;
 
-        i.second->deviceComboWidthChars = widthChars;
+        i.second->deviceComboWidthPixels = widthPixels;
 
         if (i.second->deviceComboBox->property_popup_shown().get_value())
             continue;
@@ -1462,12 +1452,12 @@ static void updateDeviceComboBoxWidths(const std::map<uint32_t, T*>& widgets) {
             auto textCell = dynamic_cast<Gtk::CellRendererText*>(cell);
             if (textCell) {
                 resetWidthMeasurements = resetWidthMeasurements ||
-                    textCell->property_width().get_value() != -1 ||
-                    textCell->property_width_chars().get_value() != widthChars ||
-                    textCell->property_max_width_chars().get_value() != widthChars;
-                textCell->property_width().set_value(-1);
-                textCell->property_width_chars().set_value(widthChars);
-                textCell->property_max_width_chars().set_value(widthChars);
+                    textCell->property_width().get_value() != widthPixels ||
+                    textCell->property_width_chars().get_value() != -1 ||
+                    textCell->property_max_width_chars().get_value() != -1;
+                textCell->property_width().set_value(widthPixels);
+                textCell->property_width_chars().set_value(-1);
+                textCell->property_max_width_chars().set_value(-1);
             }
         }
 

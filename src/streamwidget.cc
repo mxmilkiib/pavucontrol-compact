@@ -190,9 +190,8 @@ void StreamWidget::updateDeviceComboBoxTextAlignment() {
             textCell->property_width().set_value(-1);
             textCell->property_width_chars().set_value(-1);
             textCell->property_max_width_chars().set_value(-1);
-        } else if (deviceComboWidthChars > 0) {
-            textCell->property_width_chars().set_value(deviceComboWidthChars);
-            textCell->property_max_width_chars().set_value(deviceComboWidthChars);
+        } else if (deviceComboWidthPixels > 0) {
+            textCell->property_width().set_value(deviceComboWidthPixels);
         }
     }
 
