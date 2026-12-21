@@ -149,13 +149,17 @@ class MainWindow : public Gtk::Window {
 
   private:
     bool presentInitialWindow();
+    Gtk::Widget *activePageFirstColumn();
     void adjustInitialWindowHeight();
     bool resetInitialHeightConstraint();
+    void scheduleWindowHeightUpdate();
+    bool updateWindowHeightToContent();
 
     gboolean m_connected;
     gchar *m_config_filename;
     bool mInitialWindowPresented;
     bool mInitialPresentationPending;
+    bool mWindowHeightUpdatePending;
     Gtk::ScrolledWindow *mInitialHeightScrolledWindow;
 };
 

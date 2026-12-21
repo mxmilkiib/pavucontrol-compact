@@ -22,9 +22,14 @@
 #include <config.h>
 #endif
 
+#include <algorithm>
 #include <set>
 
 #include "mainwindow.h"
+
+#ifdef GDK_WINDOWING_WAYLAND
+#include <gdk/wayland/gdkwayland.h>
+#endif
 
 #include "cardwidget.h"
 #include "sinkwidget.h"
@@ -78,6 +83,7 @@ MainWindow::MainWindow(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Builder>
     m_config_filename(NULL),
     mInitialWindowPresented(false),
     mInitialPresentationPending(false),
+    mWindowHeightUpdatePending(false),
     mInitialHeightScrolledWindow(NULL) {
 #ifdef HAVE_LIBCANBERRA
     ca_context_create(&canberraContext);
@@ -639,8 +645,10 @@ bool MainWindow::updateSink(const pa_sink_info &info) {
 
     w->prepareMenu();
 
-    if (is_new)
+    if (is_new) {
         updateDeviceVisibility();
+        scheduleWindowHeightUpdate();
+    }
 
     w->updating = false;
 
@@ -804,8 +812,10 @@ void MainWindow::updateSource(const pa_source_info &info) {
 
     w->prepareMenu();
 
-    if (is_new)
+    if (is_new) {
         updateDeviceVisibility();
+        scheduleWindowHeightUpdate();
+    }
 
     w->updating = false;
 }
@@ -1208,22 +1218,23 @@ bool MainWindow::presentInitialWindow() {
     return false;
 }
 
-void MainWindow::adjustInitialWindowHeight() {
-    Gtk::Widget *firstColumn;
-
+Gtk::Widget *MainWindow::activePageFirstColumn() {
     switch (notebook->get_current_page()) {
         case 0:
-            firstColumn = streamsVBox;
-            break;
+            return streamsVBox;
         case 1:
-            firstColumn = recsVBox;
-            break;
+            return recsVBox;
         case 2:
-            firstColumn = cardsVBox;
-            break;
+            return cardsVBox;
         default:
-            return;
+            return NULL;
     }
+}
+
+void MainWindow::adjustInitialWindowHeight() {
+    Gtk::Widget *firstColumn = activePageFirstColumn();
+    if (!firstColumn)
+        return;
 
     Gtk::Widget *content = firstColumn->get_parent();
     Gtk::Widget *viewport = content ? content->get_parent() : NULL;
@@ -1254,6 +1265,58 @@ bool MainWindow::resetInitialHeightConstraint() {
         mInitialHeightScrolledWindow->set_min_content_height(-1);
         mInitialHeightScrolledWindow = NULL;
     }
+
+    return false;
+}
+
+void MainWindow::scheduleWindowHeightUpdate() {
+    if (!mInitialWindowPresented || mWindowHeightUpdatePending)
+        return;
+
+    mWindowHeightUpdatePending = true;
+    Glib::signal_timeout().connect(sigc::mem_fun(*this, &MainWindow::updateWindowHeightToContent), 100);
+}
+
+bool MainWindow::updateWindowHeightToContent() {
+    mWindowHeightUpdatePending = false;
+
+    if (!m_connected || is_maximized() || is_fullscreen())
+        return false;
+
+    Gtk::Widget *firstColumn = activePageFirstColumn();
+    if (!firstColumn)
+        return false;
+
+    Gtk::Widget *content = firstColumn->get_parent();
+    Gtk::Widget *viewport = content ? content->get_parent() : NULL;
+    if (!viewport)
+        return false;
+
+    Gtk::Requisition minimumSize, naturalSize;
+    content->get_preferred_size(minimumSize, naturalSize);
+    if (naturalSize.get_height() <= 0 || viewport->get_height() <= 0)
+        return false;
+
+    const int heightDifference = naturalSize.get_height() - viewport->get_height();
+    if (heightDifference == 0)
+        return false;
+
+    int width, height;
+    get_default_size(width, height);
+    set_default_size(width, std::max(1, height + heightDifference));
+
+#ifdef GDK_WINDOWING_WAYLAND
+    /* Wayland compositors ignore plain default size changes on mapped
+       windows. Re-presenting the toplevel triggers a new size negotiation
+       without raising or activating the window. */
+    GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(gobj()));
+    if (surface && GDK_IS_WAYLAND_TOPLEVEL(surface)) {
+        GdkToplevelLayout *layout = gdk_toplevel_layout_new();
+        gdk_toplevel_layout_set_resizable(layout, TRUE);
+        gdk_toplevel_present(GDK_TOPLEVEL(surface), layout);
+        gdk_toplevel_layout_unref(layout);
+    }
+#endif
 
     return false;
 }
@@ -1462,6 +1525,7 @@ void MainWindow::removeSink(uint32_t index) {
     sinksVBox->remove(*sinkWidgets[index]);
     sinkWidgets.erase(index);
     updateDeviceVisibility();
+    scheduleWindowHeightUpdate();
 }
 
 void MainWindow::removeSource(uint32_t index) {
@@ -1471,6 +1535,7 @@ void MainWindow::removeSource(uint32_t index) {
     sourcesVBox->remove(*sourceWidgets[index]);
     sourceWidgets.erase(index);
     updateDeviceVisibility();
+    scheduleWindowHeightUpdate();
 }
 
 void MainWindow::removeSinkInput(uint32_t index) {
