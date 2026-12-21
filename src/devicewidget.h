@@ -104,6 +104,7 @@ class DeviceWidget : public MinimalStreamWidget {
     Gtk::Expander *advancedOptions;
     Gtk::Box *portSelect, *offsetSelect;
     Gtk::ComboBox *portList;
+    Gtk::Label *portLabel;
     Glib::RefPtr<Gtk::ListStore> treeModel;
     Glib::RefPtr<Gtk::Adjustment> offsetAdjustment;
 

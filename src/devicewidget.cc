@@ -48,6 +48,7 @@ DeviceWidget::DeviceWidget(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Buil
     defaultToggleButton= x->get_widget<Gtk::ToggleButton>("defaultToggleButton");
     portSelect = x->get_widget<Gtk::Box>("portSelect");
     portList = x->get_widget<Gtk::ComboBox>("portList");
+    portLabel = x->get_widget<Gtk::Label>("portLabel");
     advancedOptions = x->get_widget<Gtk::Expander>("advancedOptions");
     offsetSelect = x->get_widget<Gtk::Box>("offsetSelect");
     offsetButton = x->get_widget<Gtk::SpinButton>("offsetButton");
@@ -231,6 +232,15 @@ void DeviceWidget::prepareMenu() {
 
     if (active_idx >= 0)
         portList->set_active(active_idx);
+
+    if (ports.size() == 1) {
+        portLabel->set_text(ports[0].second);
+        portList->hide();
+        portLabel->show();
+    } else {
+        portLabel->hide();
+        portList->show();
+    }
 
     if (ports.size() > 0) {
         portSelect->show();
