@@ -47,6 +47,8 @@ class ChannelWidget : public Gtk::Widget {
     void onVolumeScaleValueChanged();
     void onVolumeResetPressed(gint n_press, gdouble, gdouble);
 
+    void snapshot_vfunc(const Glib::RefPtr<Gtk::Snapshot>& snapshot) override;
+
     bool can_decibel;
     bool volumeScaleEnabled;
     bool last;

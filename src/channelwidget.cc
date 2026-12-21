@@ -53,6 +53,58 @@ ChannelWidget::ChannelWidget(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Bu
     volumeScale->add_controller(volumeResetGesture);
 }
 
+/* GtkScale renders its marks underneath the trough, where the compact style's
+ * opaque trough hides them, so the level ticks are drawn here on top of the
+ * scale using the positions GTK has already computed for the mark widgets. */
+void ChannelWidget::snapshot_vfunc(const Glib::RefPtr<Gtk::Snapshot>& snapshot) {
+    Gtk::Widget::snapshot_vfunc(snapshot);
+
+    Gtk::Widget *bottomMarks = nullptr, *trough = nullptr;
+
+    for (auto *child = volumeScale->get_first_child(); child; child = child->get_next_sibling()) {
+        if (child->get_css_name() == "marks" && child->has_css_class("bottom"))
+            bottomMarks = child;
+        else if (child->get_css_name() == "trough")
+            trough = child;
+    }
+
+    if (!bottomMarks || !trough)
+        return;
+
+    /* The trough allocation is inflated to contain the slider knob, so the
+     * visible fill's vertical span comes from the highlight child instead. */
+    Gtk::Widget *fill = nullptr;
+    for (auto *child = trough->get_first_child(); child; child = child->get_next_sibling()) {
+        if (child->get_css_name() == "highlight") {
+            fill = child;
+            break;
+        }
+    }
+    if (!fill)
+        fill = trough;
+
+    double troughX, troughY;
+    if (!fill->translate_coordinates(*this, 0.0, 0.0, troughX, troughY))
+        return;
+
+    const double troughHeight = fill->get_height();
+    const double tickInset = 3.0;
+    if (troughHeight <= tickInset * 2.0)
+        return;
+
+    Gdk::RGBA color = volumeScale->get_color();
+    color.set_alpha(0.45);
+
+    for (auto *mark = bottomMarks->get_first_child(); mark; mark = mark->get_next_sibling()) {
+        double markX, markY;
+        if (!mark->translate_coordinates(*this, 0.0, 0.0, markX, markY))
+            continue;
+        const double centerX = markX + mark->get_width() / 2.0;
+        snapshot->append_color(color, Gdk::Graphene::Rect(centerX - 0.5, troughY + tickInset, 1.0,
+                                                          troughHeight - tickInset * 2.0));
+    }
+}
+
 ChannelWidget* ChannelWidget::createOne(MinimalStreamWidget *owner, int channelIndex, pa_channel_position channelPosition, bool can_decibel) {
     ChannelWidget* w;
     Glib::RefPtr<Gtk::Builder> x = Gtk::Builder::create_from_resource("/org/pulseaudio/pavucontrol/ui/channelwidget.ui", "channelWidget");
@@ -149,6 +201,9 @@ void ChannelWidget::set_sensitive(bool enabled) {
 void ChannelWidget::setBaseVolume(pa_volume_t v) {
 
     gtk_scale_clear_marks(GTK_SCALE(volumeScale->gobj()));
+
+    for (int percent = 25; percent < 100; percent += 25)
+        gtk_scale_add_mark(GTK_SCALE(volumeScale->gobj()), (double)PA_VOLUME_NORM * percent / 100.0, (GtkPositionType) GTK_POS_BOTTOM, NULL);
 
     gtk_scale_add_mark(GTK_SCALE(volumeScale->gobj()), (double)PA_VOLUME_MUTED, (GtkPositionType) GTK_POS_BOTTOM, NULL);
     gtk_scale_add_mark(GTK_SCALE(volumeScale->gobj()), (double)PA_VOLUME_NORM, (GtkPositionType) GTK_POS_BOTTOM, NULL);

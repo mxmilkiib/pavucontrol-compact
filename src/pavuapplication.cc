@@ -64,13 +64,14 @@ scale.horizontal trough {
   min-height: 16px;
 }
 
-scale.horizontal > marks.bottom {
-  margin-top: -8px;
+/* Level ticks are custom-drawn over the trough (see ChannelWidget::snapshot_vfunc),
+ * so the scale's own mark indicators only need to carry positions, not pixels. */
+scale.horizontal indicator {
+  background-color: transparent;
+  min-height: 0;
+  min-width: 0;
 }
 
-scale.horizontal > marks.bottom indicator {
-  min-height: 8px;
-}
 )css");
 
     Gtk::StyleProvider::add_provider_for_display(Gdk::Display::get_default(), provider,
