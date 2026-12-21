@@ -28,6 +28,7 @@
                 <child>
                   <object class="GtkLabel" id="streamBoldNameLabel">
                     <property name="use_markup">1</property>
+                    <property name="ellipsize">end</property>
                   </object>
                 </child>
                 <child>
@@ -49,8 +50,8 @@
                 </child>
                 <child>
                   <object class="GtkComboBoxText" id="deviceComboBox">
-                    <property name="halign">GTK_ALIGN_END</property>
                     <property name="hexpand">1</property>
+                    <property name="halign">GTK_ALIGN_END</property>
                   </object>
                 </child>
               </object>

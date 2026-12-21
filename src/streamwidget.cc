@@ -46,13 +46,16 @@ StreamWidget::StreamWidget(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Buil
 
     for (auto cell : deviceComboBox->get_cells()) {
         auto textCell = dynamic_cast<Gtk::CellRendererText*>(cell);
-        if (textCell)
+        if (textCell) {
             textCell->property_ellipsize().set_value(Pango::EllipsizeMode::END);
+            textCell->property_xalign().set_value(1.0);
+        }
     }
 
     muteToggleButton->signal_clicked().connect(sigc::mem_fun(*this, &StreamWidget::onMuteToggleButton));
     lockToggleButton->signal_clicked().connect(sigc::mem_fun(*this, &StreamWidget::onLockToggleButton));
     deviceComboBox->signal_changed().connect(sigc::mem_fun(*this, &StreamWidget::onDeviceComboBoxChanged));
+    deviceComboBox->property_popup_shown().signal_changed().connect(sigc::mem_fun(*this, &StreamWidget::updateDeviceComboBoxTextAlignment));
 
     for (unsigned i = 0; i < PA_CHANNELS_MAX; i++)
         channelWidgets[i] = NULL;
@@ -168,6 +171,37 @@ void StreamWidget::executeVolumeUpdate() {
 }
 
 void StreamWidget::onKill(const Glib::VariantBase& parameter) {
+}
+
+void StreamWidget::updateDeviceComboBoxTextAlignment() {
+    const bool popupShown = deviceComboBox->property_popup_shown().get_value();
+    const float alignment = popupShown ? 0.0f : 1.0f;
+
+    for (auto cell : deviceComboBox->get_cells()) {
+        auto textCell = dynamic_cast<Gtk::CellRendererText*>(cell);
+        if (!textCell)
+            continue;
+
+        textCell->property_xalign().set_value(alignment);
+
+        /* The width cap is for the closed button. Rows in the open popup
+         * measure at their natural width so full device names show. */
+        if (popupShown) {
+            textCell->property_width().set_value(-1);
+            textCell->property_width_chars().set_value(-1);
+            textCell->property_max_width_chars().set_value(-1);
+        } else if (deviceComboWidthChars > 0) {
+            textCell->property_width_chars().set_value(deviceComboWidthChars);
+            textCell->property_max_width_chars().set_value(deviceComboWidthChars);
+        }
+    }
+
+    auto model = deviceComboBox->get_model();
+    if (model) {
+        auto rows = model->children();
+        for (auto iter = rows.begin(); iter != rows.end(); ++iter)
+            model->row_changed(model->get_path(iter), iter);
+    }
 }
 
 void StreamWidget::onDeviceComboBoxChanged() {

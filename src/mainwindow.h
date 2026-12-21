@@ -122,6 +122,7 @@ class MainWindow : public Gtk::Window {
     void setConnectionState(gboolean connected);
     void updateDeviceVisibility();
     void reallyUpdateDeviceVisibility();
+    void updateStreamDeviceComboBoxWidths();
     pa_stream *createMonitorStreamForSource(uint32_t source_idx,
                                             uint32_t stream_idx, bool suspend);
     void createMonitorStreamForSinkInput(SinkInputWidget *w, uint32_t sink_idx);
@@ -146,6 +147,7 @@ class MainWindow : public Gtk::Window {
     virtual void on_realize();
     virtual bool on_key_press_event(guint keyval, guint keycode,
                                     Gdk::ModifierType state);
+    void size_allocate_vfunc(int width, int height, int baseline) override;
 
   private:
     bool presentInitialWindow();
@@ -154,12 +156,15 @@ class MainWindow : public Gtk::Window {
     bool resetInitialHeightConstraint();
     void scheduleWindowHeightUpdate();
     bool updateWindowHeightToContent();
+    void scheduleStreamDeviceComboBoxWidthUpdate();
+    bool updateStreamDeviceComboBoxWidthsAfterLayout();
 
     gboolean m_connected;
     gchar *m_config_filename;
     bool mInitialWindowPresented;
     bool mInitialPresentationPending;
     bool mWindowHeightUpdatePending;
+    bool mStreamDeviceComboBoxWidthUpdatePending;
     Gtk::ScrolledWindow *mInitialHeightScrolledWindow;
 };
 

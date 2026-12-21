@@ -45,6 +45,7 @@ class StreamWidget : public MinimalStreamWidget {
     Gtk::ToggleButton *lockToggleButton, *muteToggleButton;
     Gtk::Label *directionLabel;
     Gtk::ComboBoxText *deviceComboBox;
+    int deviceComboWidthChars = -1;
 
     pa_channel_map channelMap;
     pa_cvolume volume;
@@ -62,6 +63,7 @@ class StreamWidget : public MinimalStreamWidget {
     virtual void executeVolumeUpdate();
     virtual void onKill(const Glib::VariantBase &parameter);
     virtual void onDeviceComboBoxChanged();
+    void updateDeviceComboBoxTextAlignment();
 
   protected:
     MainWindow *mpMainWindow;

@@ -84,6 +84,7 @@ MainWindow::MainWindow(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Builder>
     mInitialWindowPresented(false),
     mInitialPresentationPending(false),
     mWindowHeightUpdatePending(false),
+    mStreamDeviceComboBoxWidthUpdatePending(false),
     mInitialHeightScrolledWindow(NULL) {
 #ifdef HAVE_LIBCANBERRA
     ca_context_create(&canberraContext);
@@ -222,6 +223,11 @@ void MainWindow::on_realize() {
 
     if (!m_connected)
         set_cursor(Gdk::Cursor::create("wait"));
+}
+
+void MainWindow::size_allocate_vfunc(int width, int height, int baseline) {
+    Gtk::Widget::size_allocate_vfunc(width, height, baseline);
+    scheduleStreamDeviceComboBoxWidthUpdate();
 }
 
 bool MainWindow::on_key_press_event(guint keyval, guint keycode, Gdk::ModifierType state) {
@@ -918,6 +924,8 @@ void MainWindow::updateSinkInput(const pa_sink_input_info &info) {
 
     w->updating = false;
 
+    updateStreamDeviceComboBoxWidths();
+
     if (is_new)
         updateDeviceVisibility();
 }
@@ -975,6 +983,8 @@ void MainWindow::updateSourceOutput(const pa_source_output_info &info) {
 #endif
 
     w->updating = false;
+
+    updateStreamDeviceComboBoxWidths();
 
     if (is_new)
         updateDeviceVisibility();
@@ -1375,6 +1385,120 @@ static void updateTrailingSeparator(Gtk::Box *box) {
         findRowSeparator(lastVisibleRow)->set_visible(false);
 }
 
+static int deviceComboBoxAvailableWidth(Gtk::ComboBoxText *comboBox) {
+    Gtk::Box *box = dynamic_cast<Gtk::Box*>(comboBox->get_parent());
+    if (!box || !comboBox->get_visible() || box->get_width() <= 0)
+        return -1;
+
+    int reservedWidth = 0;
+    int visibleChildren = 0;
+
+    for (Gtk::Widget *child = box->get_first_child(); child; child = child->get_next_sibling()) {
+        if (!child->get_visible())
+            continue;
+
+        visibleChildren++;
+
+        if (child == comboBox)
+            continue;
+
+        Gtk::Requisition minimumSize, naturalSize;
+        child->get_preferred_size(minimumSize, naturalSize);
+        reservedWidth += minimumSize.get_width() + child->get_margin_start() + child->get_margin_end();
+    }
+
+    if (!visibleChildren)
+        return -1;
+
+    return box->get_width() - reservedWidth - box->get_spacing() * (visibleChildren - 1);
+}
+
+template <typename T>
+static void updateDeviceComboBoxWidths(const std::map<uint32_t, T*>& widgets) {
+    constexpr int decorationWidth = 27;
+    constexpr int textPadding = 4;
+    int maxWidthChars = 16;
+    int digitsWidth = 0;
+    int availableWidth = -1;
+
+    for (const auto& i : widgets) {
+        Gtk::ComboBoxText *comboBox = i.second->deviceComboBox;
+        const Glib::ustring activeText = comboBox->get_active_text();
+
+        if (!activeText.empty()) {
+            int textWidth = 0, textHeight = 0, width = 0, height = 0;
+            comboBox->create_pango_layout(activeText)->get_pixel_size(textWidth, textHeight);
+            comboBox->create_pango_layout("0123456789")->get_pixel_size(width, height);
+            digitsWidth = std::max(digitsWidth, width);
+
+            if (width > 0) {
+                const int widthChars = (textWidth * 10 + width - 1) / width + 1;
+                maxWidthChars = std::max(maxWidthChars, widthChars);
+            } else {
+                maxWidthChars = std::max(maxWidthChars, static_cast<int>(g_utf8_strlen(activeText.c_str(), -1)));
+            }
+        }
+
+        const int available = deviceComboBoxAvailableWidth(comboBox);
+        if (available > 0)
+            availableWidth = availableWidth < 0 ? available : std::min(availableWidth, available);
+    }
+
+    if (availableWidth <= 0 || digitsWidth <= 0)
+        return;
+
+    const int availableChars = std::max(16, (availableWidth - decorationWidth - textPadding) * 10 / digitsWidth);
+    const int widthChars = std::min(maxWidthChars, availableChars);
+
+    for (const auto& i : widgets) {
+        bool resetWidthMeasurements = false;
+
+        i.second->deviceComboWidthChars = widthChars;
+
+        if (i.second->deviceComboBox->property_popup_shown().get_value())
+            continue;
+
+        for (auto cell : i.second->deviceComboBox->get_cells()) {
+            auto textCell = dynamic_cast<Gtk::CellRendererText*>(cell);
+            if (textCell) {
+                resetWidthMeasurements = resetWidthMeasurements ||
+                    textCell->property_width().get_value() != -1 ||
+                    textCell->property_width_chars().get_value() != widthChars ||
+                    textCell->property_max_width_chars().get_value() != widthChars;
+                textCell->property_width().set_value(-1);
+                textCell->property_width_chars().set_value(widthChars);
+                textCell->property_max_width_chars().set_value(widthChars);
+            }
+        }
+
+        auto model = i.second->deviceComboBox->get_model();
+        if (resetWidthMeasurements && model) {
+            auto rows = model->children();
+            for (auto iter = rows.begin(); iter != rows.end(); ++iter)
+                model->row_changed(model->get_path(iter), iter);
+        }
+    }
+}
+
+void MainWindow::updateStreamDeviceComboBoxWidths() {
+    updateDeviceComboBoxWidths(sinkInputWidgets);
+    updateDeviceComboBoxWidths(sourceOutputWidgets);
+}
+
+void MainWindow::scheduleStreamDeviceComboBoxWidthUpdate() {
+    if (mStreamDeviceComboBoxWidthUpdatePending)
+        return;
+
+    mStreamDeviceComboBoxWidthUpdatePending = true;
+    Glib::signal_timeout().connect(sigc::mem_fun(*this, &MainWindow::updateStreamDeviceComboBoxWidthsAfterLayout), 50);
+}
+
+bool MainWindow::updateStreamDeviceComboBoxWidthsAfterLayout() {
+    mStreamDeviceComboBoxWidthUpdatePending = false;
+    updateStreamDeviceComboBoxWidths();
+    return false;
+}
+
 void MainWindow::reallyUpdateDeviceVisibility() {
     bool is_empty = true;
 
@@ -1494,6 +1618,7 @@ void MainWindow::reallyUpdateDeviceVisibility() {
     updateTrailingSeparator(streamsVBox);
     updateTrailingSeparator(recsVBox);
     updateTrailingSeparator(cardsVBox);
+    updateStreamDeviceComboBoxWidths();
 
     /* Hmm, if I don't call hide()/show() here some widgets will never
      * get their proper space allocated */
