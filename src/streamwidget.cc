@@ -43,6 +43,7 @@ StreamWidget::StreamWidget(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Buil
     muteToggleButton = x->get_widget<Gtk::ToggleButton>("streamMuteToggleButton");
     directionLabel = x->get_widget<Gtk::Label>("directionLabel");
     deviceComboBox = x->get_widget<Gtk::ComboBox>("deviceComboBox");
+    deviceComboBox->add_css_class("streamdevice");
 
     deviceComboStore = Gtk::ListStore::create(deviceComboColumns);
     deviceComboBox->set_model(deviceComboStore);
@@ -53,6 +54,7 @@ StreamWidget::StreamWidget(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Buil
     auto iconCell = Gtk::make_managed<Gtk::CellRendererPixbuf>();
     deviceComboBox->pack_start(*iconCell, false);
     deviceComboBox->add_attribute(*iconCell, "pixbuf", deviceComboColumns.iconPixbuf);
+    iconCell->property_xpad().set_value(0);
 
     auto textCell = Gtk::make_managed<Gtk::CellRendererText>();
     deviceComboBox->pack_start(*textCell, true);
@@ -218,7 +220,8 @@ void StreamWidget::onDeviceComboBoxChanged() {
  * colored artwork only at big sizes and monochrome glyphs at menu sizes, so
  * the colored variant never surfaces through a plain icon-name lookup. The
  * svg rasterizes crisply at any target size. A null pixbuf leaves the cell
- * rendering no icon. */
+ * rendering no icon. The artwork sits at the left of a wider canvas so the
+ * transparent pixels space the icon off the following text. */
 static Glib::RefPtr<Gdk::Pixbuf> loadColoredIconPixbuf(const Glib::ustring &iconName, int targetSize) {
     static std::map<std::string, Glib::RefPtr<Gdk::Pixbuf>> cache;
     const std::string key = iconName + ":" + std::to_string(targetSize);
@@ -240,7 +243,14 @@ static Glib::RefPtr<Gdk::Pixbuf> loadColoredIconPixbuf(const Glib::ustring &icon
 
             if (file) {
                 try {
-                    pixbuf = Gdk::Pixbuf::create_from_file(file->get_path(), targetSize, targetSize);
+                    auto artwork = Gdk::Pixbuf::create_from_file(file->get_path(), targetSize, targetSize);
+
+                    if (artwork) {
+                        constexpr int rightSpacing = 5;
+                        pixbuf = Gdk::Pixbuf::create(Gdk::Colorspace::RGB, true, 8, targetSize + rightSpacing, targetSize);
+                        pixbuf->fill(0x00000000);
+                        artwork->copy_area(0, 0, targetSize, targetSize, pixbuf, 0, 0);
+                    }
                 } catch (const Glib::Error&) {
                 }
             }

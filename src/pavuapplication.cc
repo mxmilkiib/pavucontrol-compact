@@ -72,6 +72,12 @@ scale.horizontal indicator {
   min-width: 0;
 }
 
+/* The device dropdown icon carries its own trailing spacing inside the
+ * pixbuf, so the button's stock padding only needs to cover the border. */
+combobox.streamdevice button {
+  padding-left: 3px;
+}
+
 )css");
 
     Gtk::StyleProvider::add_provider_for_display(Gdk::Display::get_default(), provider,

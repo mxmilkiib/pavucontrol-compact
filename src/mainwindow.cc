@@ -1423,7 +1423,7 @@ template <typename T>
 static void updateDeviceComboBoxWidths(const std::map<uint32_t, T*>& widgets) {
     constexpr int decorationWidth = 27;
     constexpr int textPadding = 4;
-    constexpr int iconWidth = 22;
+    constexpr int iconWidth = 27;
 
     for (const auto& i : widgets) {
         Gtk::ComboBox *comboBox = i.second->deviceComboBox;
