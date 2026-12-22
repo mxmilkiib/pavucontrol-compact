@@ -53,10 +53,12 @@ class StreamWidget : public MinimalStreamWidget {
             add(id);
             add(text);
             add(icon);
+            add(iconPixbuf);
         }
         Gtk::TreeModelColumn<Glib::ustring> id;
         Gtk::TreeModelColumn<Glib::ustring> text;
         Gtk::TreeModelColumn<Glib::ustring> icon;
+        Gtk::TreeModelColumn<Glib::RefPtr<Gdk::Pixbuf>> iconPixbuf;
     };
 
     DeviceComboColumns deviceComboColumns;

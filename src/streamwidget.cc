@@ -47,9 +47,12 @@ StreamWidget::StreamWidget(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Buil
     deviceComboStore = Gtk::ListStore::create(deviceComboColumns);
     deviceComboBox->set_model(deviceComboStore);
 
+    /* The pixbuf binding must stand alone: binding icon-name alongside it
+     * stops either from rendering in the deprecated cell renderer. Rows whose
+     * pixbuf failed to rasterize simply show no icon. */
     auto iconCell = Gtk::make_managed<Gtk::CellRendererPixbuf>();
     deviceComboBox->pack_start(*iconCell, false);
-    deviceComboBox->add_attribute(*iconCell, "icon-name", deviceComboColumns.icon);
+    deviceComboBox->add_attribute(*iconCell, "pixbuf", deviceComboColumns.iconPixbuf);
 
     auto textCell = Gtk::make_managed<Gtk::CellRendererText>();
     deviceComboBox->pack_start(*textCell, true);
@@ -211,11 +214,49 @@ void StreamWidget::updateDeviceComboBoxTextAlignment() {
 void StreamWidget::onDeviceComboBoxChanged() {
 }
 
+/* Rasterizes an icon's large-size file at menu size. Themes like breeze ship
+ * colored artwork only at big sizes and monochrome glyphs at menu sizes, so
+ * the colored variant never surfaces through a plain icon-name lookup. The
+ * svg rasterizes crisply at any target size. A null pixbuf leaves the cell
+ * rendering no icon. */
+static Glib::RefPtr<Gdk::Pixbuf> loadColoredIconPixbuf(const Glib::ustring &iconName, int targetSize) {
+    static std::map<std::string, Glib::RefPtr<Gdk::Pixbuf>> cache;
+    const std::string key = iconName + ":" + std::to_string(targetSize);
+
+    auto cached = cache.find(key);
+    if (cached != cache.end())
+        return cached->second;
+
+    Glib::RefPtr<Gdk::Pixbuf> pixbuf;
+
+    /* Symbolic files carry no colors of their own; rasterizing them directly
+     * bypasses the theme recoloring, so those stay unfilled. */
+    if (!iconName.empty() && iconName.find("-symbolic") == Glib::ustring::npos) {
+        auto theme = Gtk::IconTheme::get_for_display(Gdk::Display::get_default());
+        auto paintable = theme->lookup_icon(iconName, 64, 1, Gtk::TextDirection::NONE, Gtk::IconLookupFlags::NONE);
+
+        if (paintable) {
+            auto file = paintable->get_file();
+
+            if (file) {
+                try {
+                    pixbuf = Gdk::Pixbuf::create_from_file(file->get_path(), targetSize, targetSize);
+                } catch (const Glib::Error&) {
+                }
+            }
+        }
+    }
+
+    cache[key] = pixbuf;
+    return pixbuf;
+}
+
 void StreamWidget::deviceComboAppend(const Glib::ustring &id, const Glib::ustring &text, const Glib::ustring &icon) {
     auto row = *(deviceComboStore->append());
     row[deviceComboColumns.id] = id;
     row[deviceComboColumns.text] = text;
     row[deviceComboColumns.icon] = icon;
+    row[deviceComboColumns.iconPixbuf] = loadColoredIconPixbuf(icon, 22);
 }
 
 void StreamWidget::deviceComboRemoveAll() {
