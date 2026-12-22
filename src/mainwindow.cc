@@ -1440,8 +1440,11 @@ static void updateDeviceComboBoxWidths(const std::map<uint32_t, T*>& widgets) {
             continue;
 
         /* The cell renders its text inset by horizontal padding, so the width
-         * needed for the full text is larger than the measured text width. */
-        const int ownPixels = textWidth + 24;
+         * needed for the full text is larger than the measured text width. The
+         * button always sizes to the widest model row without a fixed width,
+         * so the exact fit matters: slack inside the cell shows as a gap
+         * between the icon and the right-aligned text. */
+        const int ownPixels = textWidth + 6;
 
         /* The closed button may use at most half of the space the stream title
          * would otherwise occupy, truncating the device name beyond that. The
