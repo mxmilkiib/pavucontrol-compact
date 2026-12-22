@@ -42,15 +42,20 @@ StreamWidget::StreamWidget(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Buil
     lockToggleButton = x->get_widget<Gtk::ToggleButton>("streamLockToggleButton");
     muteToggleButton = x->get_widget<Gtk::ToggleButton>("streamMuteToggleButton");
     directionLabel = x->get_widget<Gtk::Label>("directionLabel");
-    deviceComboBox = x->get_widget<Gtk::ComboBoxText>("deviceComboBox");
+    deviceComboBox = x->get_widget<Gtk::ComboBox>("deviceComboBox");
 
-    for (auto cell : deviceComboBox->get_cells()) {
-        auto textCell = dynamic_cast<Gtk::CellRendererText*>(cell);
-        if (textCell) {
-            textCell->property_ellipsize().set_value(Pango::EllipsizeMode::END);
-            textCell->property_xalign().set_value(1.0);
-        }
-    }
+    deviceComboStore = Gtk::ListStore::create(deviceComboColumns);
+    deviceComboBox->set_model(deviceComboStore);
+
+    auto iconCell = Gtk::make_managed<Gtk::CellRendererPixbuf>();
+    deviceComboBox->pack_start(*iconCell, false);
+    deviceComboBox->add_attribute(*iconCell, "icon-name", deviceComboColumns.icon);
+
+    auto textCell = Gtk::make_managed<Gtk::CellRendererText>();
+    deviceComboBox->pack_start(*textCell, true);
+    deviceComboBox->add_attribute(*textCell, "text", deviceComboColumns.text);
+    textCell->property_ellipsize().set_value(Pango::EllipsizeMode::END);
+    textCell->property_xalign().set_value(1.0);
 
     muteToggleButton->signal_clicked().connect(sigc::mem_fun(*this, &StreamWidget::onMuteToggleButton));
     lockToggleButton->signal_clicked().connect(sigc::mem_fun(*this, &StreamWidget::onLockToggleButton));
@@ -204,4 +209,39 @@ void StreamWidget::updateDeviceComboBoxTextAlignment() {
 }
 
 void StreamWidget::onDeviceComboBoxChanged() {
+}
+
+void StreamWidget::deviceComboAppend(const Glib::ustring &id, const Glib::ustring &text, const Glib::ustring &icon) {
+    auto row = *(deviceComboStore->append());
+    row[deviceComboColumns.id] = id;
+    row[deviceComboColumns.text] = text;
+    row[deviceComboColumns.icon] = icon;
+}
+
+void StreamWidget::deviceComboRemoveAll() {
+    deviceComboStore->clear();
+}
+
+void StreamWidget::deviceComboSetActiveId(const Glib::ustring &id) {
+    for (auto iter = deviceComboStore->children().begin(); iter != deviceComboStore->children().end(); ++iter) {
+        if ((*iter)[deviceComboColumns.id] == id) {
+            deviceComboBox->set_active(iter);
+            return;
+        }
+    }
+    deviceComboBox->unset_active();
+}
+
+Glib::ustring StreamWidget::deviceComboGetActiveId() {
+    auto iter = deviceComboBox->get_active();
+    if (!iter)
+        return {};
+    return (*iter)[deviceComboColumns.id];
+}
+
+Glib::ustring StreamWidget::deviceComboGetActiveText() {
+    auto iter = deviceComboBox->get_active();
+    if (!iter)
+        return {};
+    return (*iter)[deviceComboColumns.text];
 }

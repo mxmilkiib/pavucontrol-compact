@@ -49,7 +49,7 @@
                   </object>
                 </child>
                 <child>
-                  <object class="GtkComboBoxText" id="deviceComboBox">
+                  <object class="GtkComboBox" id="deviceComboBox">
                     <property name="hexpand">1</property>
                     <property name="halign">GTK_ALIGN_END</property>
                   </object>

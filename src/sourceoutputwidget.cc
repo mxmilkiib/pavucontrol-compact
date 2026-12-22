@@ -68,21 +68,21 @@ uint32_t SourceOutputWidget::sourceIndex() {
 void SourceOutputWidget::updateDeviceComboBox() {
     Glib::ustring currentSourceName = UNKNOWN_DEVICE_NAME;
 
-    deviceComboBox->remove_all();
+    deviceComboRemoveAll();
 
     for (auto i = mpMainWindow->sourceWidgets.begin(); i != mpMainWindow->sourceWidgets.end(); i++) {
         SourceWidget *source = i->second;
 
-        deviceComboBox->append(source->name, source->description);
+        deviceComboAppend(source->name, source->description, source->iconName);
 
         if (source->index == mSourceIndex)
             currentSourceName = source->name;
     }
 
     if (currentSourceName == UNKNOWN_DEVICE_NAME)
-        deviceComboBox->append(UNKNOWN_DEVICE_NAME, _("Unknown input"));
+        deviceComboAppend(UNKNOWN_DEVICE_NAME, _("Unknown input"));
 
-    deviceComboBox->set_active_id(currentSourceName);
+    deviceComboSetActiveId(currentSourceName);
 }
 
 #if HAVE_SOURCE_OUTPUT_VOLUMES
@@ -127,7 +127,7 @@ void SourceOutputWidget::onDeviceComboBoxChanged() {
     if (updating)
         return;
 
-    Glib::ustring sourceName = deviceComboBox->get_active_id();
+    Glib::ustring sourceName = deviceComboGetActiveId();
 
     pa_operation *o = pa_context_move_source_output_by_name(get_context(), index, sourceName.c_str(), NULL, NULL);
     if (o)

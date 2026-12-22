@@ -44,8 +44,29 @@ class StreamWidget : public MinimalStreamWidget {
 
     Gtk::ToggleButton *lockToggleButton, *muteToggleButton;
     Gtk::Label *directionLabel;
-    Gtk::ComboBoxText *deviceComboBox;
+    Gtk::ComboBox *deviceComboBox;
     int deviceComboWidthPixels = -1;
+
+    class DeviceComboColumns : public Gtk::TreeModel::ColumnRecord {
+      public:
+        DeviceComboColumns() {
+            add(id);
+            add(text);
+            add(icon);
+        }
+        Gtk::TreeModelColumn<Glib::ustring> id;
+        Gtk::TreeModelColumn<Glib::ustring> text;
+        Gtk::TreeModelColumn<Glib::ustring> icon;
+    };
+
+    DeviceComboColumns deviceComboColumns;
+    Glib::RefPtr<Gtk::ListStore> deviceComboStore;
+
+    void deviceComboAppend(const Glib::ustring &id, const Glib::ustring &text, const Glib::ustring &icon = "");
+    void deviceComboRemoveAll();
+    void deviceComboSetActiveId(const Glib::ustring &id);
+    Glib::ustring deviceComboGetActiveId();
+    Glib::ustring deviceComboGetActiveText();
 
     pa_channel_map channelMap;
     pa_cvolume volume;

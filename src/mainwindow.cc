@@ -626,7 +626,8 @@ bool MainWindow::updateSink(const pa_sink_info &info) {
     g_free(txt);
 
     icon = pa_proplist_gets(info.proplist, PA_PROP_DEVICE_ICON_NAME);
-    set_icon_name_default(w->iconImage, icon, "audio-card");
+    w->iconName = resolve_icon_name(icon, "audio-card");
+    w->iconImage->set_from_icon_name(w->iconName);
 
     w->setVolume(info.volume);
     w->muteToggleButton->set_active(info.mute);
@@ -797,7 +798,8 @@ void MainWindow::updateSource(const pa_source_info &info) {
     g_free(txt);
 
     icon = pa_proplist_gets(info.proplist, PA_PROP_DEVICE_ICON_NAME);
-    set_icon_name_default(w->iconImage, icon, "audio-input-microphone");
+    w->iconName = resolve_icon_name(icon, "audio-input-microphone");
+    w->iconImage->set_from_icon_name(w->iconName);
 
     w->setVolume(info.volume);
     w->muteToggleButton->set_active(info.mute);
@@ -1389,7 +1391,7 @@ static void updateTrailingSeparator(Gtk::Box *box) {
         findRowSeparator(lastVisibleRow)->set_visible(false);
 }
 
-static int deviceComboBoxAvailableWidth(Gtk::ComboBoxText *comboBox) {
+static int deviceComboBoxAvailableWidth(Gtk::ComboBox *comboBox) {
     Gtk::Box *box = dynamic_cast<Gtk::Box*>(comboBox->get_parent());
     if (!box || !comboBox->get_visible() || box->get_width() <= 0)
         return -1;
@@ -1421,10 +1423,11 @@ template <typename T>
 static void updateDeviceComboBoxWidths(const std::map<uint32_t, T*>& widgets) {
     constexpr int decorationWidth = 27;
     constexpr int textPadding = 4;
+    constexpr int iconWidth = 22;
 
     for (const auto& i : widgets) {
-        Gtk::ComboBoxText *comboBox = i.second->deviceComboBox;
-        const Glib::ustring activeText = comboBox->get_active_text();
+        Gtk::ComboBox *comboBox = i.second->deviceComboBox;
+        const Glib::ustring activeText = i.second->deviceComboGetActiveText();
 
         if (activeText.empty())
             continue;
@@ -1441,8 +1444,10 @@ static void updateDeviceComboBoxWidths(const std::map<uint32_t, T*>& widgets) {
         const int ownPixels = textWidth + 24;
 
         /* The closed button may use at most half of the space the stream title
-         * would otherwise occupy, truncating the device name beyond that. */
-        const int capPixels = availableWidth / 2 - decorationWidth - textPadding;
+         * would otherwise occupy, truncating the device name beyond that. The
+         * icon cell takes a fixed share of the button, so the text cap shrinks
+         * by its width. */
+        const int capPixels = availableWidth / 2 - decorationWidth - textPadding - iconWidth;
         const int widthPixels = std::max(24, std::min(ownPixels, capPixels));
 
         bool resetWidthMeasurements = false;

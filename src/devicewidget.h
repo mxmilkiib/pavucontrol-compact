@@ -39,6 +39,7 @@ class DeviceWidget : public MinimalStreamWidget {
 
     Glib::ustring name;
     Glib::ustring description;
+    Glib::ustring iconName;
     uint32_t index, card_index;
 
     Gtk::ToggleButton *lockToggleButton, *muteToggleButton,

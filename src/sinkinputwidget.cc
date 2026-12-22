@@ -63,21 +63,21 @@ uint32_t SinkInputWidget::sinkIndex() {
 void SinkInputWidget::updateDeviceComboBox() {
     Glib::ustring currentSinkName = UNKNOWN_DEVICE_NAME;
 
-    deviceComboBox->remove_all();
+    deviceComboRemoveAll();
 
     for (auto i = mpMainWindow->sinkWidgets.begin(); i != mpMainWindow->sinkWidgets.end(); i++) {
         SinkWidget *sink = i->second;
 
-        deviceComboBox->append(sink->name, sink->description);
+        deviceComboAppend(sink->name, sink->description, sink->iconName);
 
         if (sink->index == mSinkIndex)
             currentSinkName = sink->name;
     }
 
     if (currentSinkName == UNKNOWN_DEVICE_NAME)
-        deviceComboBox->append(UNKNOWN_DEVICE_NAME, _("Unknown output"));
+        deviceComboAppend(UNKNOWN_DEVICE_NAME, _("Unknown output"));
 
-    deviceComboBox->set_active_id(currentSinkName);
+    deviceComboSetActiveId(currentSinkName);
 }
 
 void SinkInputWidget::executeVolumeUpdate() {
@@ -120,7 +120,7 @@ void SinkInputWidget::onDeviceComboBoxChanged() {
     if (updating)
         return;
 
-    Glib::ustring sinkName = deviceComboBox->get_active_id();
+    Glib::ustring sinkName = deviceComboGetActiveId();
 
     pa_operation *o = pa_context_move_sink_input_by_name(get_context(), index, sinkName.c_str(), NULL, NULL);
     if (o)
