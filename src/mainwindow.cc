@@ -305,7 +305,7 @@ finish:
 #endif
 }
 
-static void set_icon_name_default(Gtk::Image *i, const char *name, const char *fallback) {
+static std::string resolve_icon_name(const char *name, const char *fallback) {
     /* We emulate the behavior of the GTK_ICON_LOOKUP_GENERIC_FALLBACK flag from Gtk3 */
     Glib::RefPtr<Gtk::IconTheme> theme;
     theme = Gtk::IconTheme::get_for_display(Gdk::Display::get_default());
@@ -326,7 +326,11 @@ static void set_icon_name_default(Gtk::Image *i, const char *name, const char *f
         iconName = iconName.substr(0, lastDashIndex);
     }
 
-    i->set_from_icon_name(iconName.c_str());
+    return iconName;
+}
+
+static void set_icon_name_default(Gtk::Image *i, const char *name, const char *fallback) {
+    i->set_from_icon_name(resolve_icon_name(name, fallback).c_str());
 }
 
 static void updatePorts(DeviceWidget *w, std::map<Glib::ustring, PortInfo> &ports) {
