@@ -90,6 +90,23 @@ MainWindow::MainWindow(BaseObjectType* cobject, const Glib::RefPtr<Gtk::Builder>
     ca_context_create(&canberraContext);
     ca_context_set_driver(canberraContext, "pulse");
 #endif
+    /* The window height adapts to the stream and device count. That resize
+     * must not happen while a button is held: the feedback sound that volume
+     * changes produce appears as a stream mid-drag, and renegotiating the
+     * toplevel size then breaks the drag in progress. The gesture only
+     * observes the button state, it never claims a sequence. */
+    auto buttonTracker = Gtk::GestureClick::create();
+    buttonTracker->set_propagation_phase(Gtk::PropagationPhase::CAPTURE);
+    buttonTracker->set_button(0);
+    buttonTracker->signal_pressed().connect([this](gint, gdouble, gdouble) {
+        mPointerButtonsHeld++;
+    });
+    buttonTracker->signal_released().connect([this](gint, gdouble, gdouble) {
+        if (mPointerButtonsHeld > 0)
+            mPointerButtonsHeld--;
+    });
+    add_controller(buttonTracker);
+
     cardsVBox = x->get_widget<Gtk::Box>("cardsVBox");
     streamsVBox = x->get_widget<Gtk::Box>("streamsVBox");
     recsVBox = x->get_widget<Gtk::Box>("recsVBox");
@@ -1294,6 +1311,13 @@ void MainWindow::scheduleWindowHeightUpdate() {
 }
 
 bool MainWindow::updateWindowHeightToContent() {
+    /* While a button is held the resize waits: changing the toplevel size
+     * mid-drag breaks the interaction that the feedback sound stream would
+     * otherwise interrupt. The timeout stays pending and retries until the
+     * buttons are released. */
+    if (mPointerButtonsHeld > 0 && m_connected && !is_maximized() && !is_fullscreen())
+        return true;
+
     mWindowHeightUpdatePending = false;
 
     if (!m_connected || is_maximized() || is_fullscreen())

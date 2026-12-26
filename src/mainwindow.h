@@ -166,6 +166,7 @@ class MainWindow : public Gtk::Window {
     bool mWindowHeightUpdatePending;
     bool mStreamDeviceComboBoxWidthUpdatePending;
     Gtk::ScrolledWindow *mInitialHeightScrolledWindow;
+    int mPointerButtonsHeld = 0;
 };
 
 #endif
