@@ -78,6 +78,14 @@ combobox.streamdevice button {
   padding-left: 3px;
 }
 
+combobox.streamdevice popover modelbutton {
+  padding-left: 0px;
+}
+
+combobox.streamdevice popover modelbutton cellview {
+  margin-left: -6px;
+}
+
 )css");
 
     Gtk::StyleProvider::add_provider_for_display(Gdk::Display::get_default(), provider,
