@@ -167,6 +167,17 @@ class MainWindow : public Gtk::Window {
     bool mStreamDeviceComboBoxWidthUpdatePending;
     Gtk::ScrolledWindow *mInitialHeightScrolledWindow;
     int mPointerButtonsHeld = 0;
+
+    /* Stream rows entering or leaving streamsVBox reallocate the column,
+     * which breaks an in-progress slider drag: the volume feedback sound
+     * pipewire plays appears as a stream mid-drag. Their insertion and
+     * removal is deferred while a button is held and flushed on release. */
+    void scheduleStreamRowFlush();
+    bool flushStreamRowChanges();
+    std::vector<SinkInputWidget *> mPendingStreamInsertions;
+    std::vector<uint32_t> mPendingStreamRemovals;
+    bool mStreamRowFlushPending = false;
+    gint64 mStreamRowFlushSince = 0;
 };
 
 #endif

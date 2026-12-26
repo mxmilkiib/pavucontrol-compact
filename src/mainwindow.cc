@@ -910,8 +910,17 @@ void MainWindow::updateSinkInput(const pa_sink_input_info &info) {
     } else {
         sinkInputWidgets[info.index] = w = SinkInputWidget::create(this);
         w->setChannelMap(info.channel_map, true);
-        streamsVBox->append(*w);
-        w->unreference();
+        if (mPointerButtonsHeld > 0) {
+            /* The reference stays with the pending list until the flush
+             * appends the widget, since the box only takes its own once
+             * the widget is added. */
+            mPendingStreamInsertions.push_back(w);
+            scheduleStreamRowFlush();
+        }
+        else {
+            streamsVBox->append(*w);
+            w->unreference();
+        }
         w->index = info.index;
         w->clientIndex = info.client;
         is_new = true;
@@ -1693,9 +1702,66 @@ void MainWindow::removeSinkInput(uint32_t index) {
     if (!sinkInputWidgets.count(index))
         return;
 
-    streamsVBox->remove(*sinkInputWidgets[index]);
+    SinkInputWidget *w = sinkInputWidgets[index];
+
+    /* A deferred insertion that dies before reaching the box never enters
+     * the removal path at all. */
+    auto pending = std::find(mPendingStreamInsertions.begin(), mPendingStreamInsertions.end(), w);
+    if (pending != mPendingStreamInsertions.end()) {
+        mPendingStreamInsertions.erase(pending);
+        sinkInputWidgets.erase(index);
+        w->unreference();
+        return;
+    }
+
+    if (mPointerButtonsHeld > 0) {
+        mPendingStreamRemovals.push_back(index);
+        scheduleStreamRowFlush();
+        return;
+    }
+
+    streamsVBox->remove(*w);
     sinkInputWidgets.erase(index);
     updateDeviceVisibility();
+}
+
+void MainWindow::scheduleStreamRowFlush() {
+    if (!mStreamRowFlushPending)
+        mStreamRowFlushSince = g_get_monotonic_time();
+
+    if (mStreamRowFlushPending)
+        return;
+
+    mStreamRowFlushPending = true;
+    Glib::signal_timeout().connect(sigc::mem_fun(*this, &MainWindow::flushStreamRowChanges), 100);
+}
+
+bool MainWindow::flushStreamRowChanges() {
+    /* The deferral is capped so that a miscounted button state can never
+     * wedge stream updates for good; a long stationary hold gets one row
+     * insertion rather than none ever again. */
+    if (mPointerButtonsHeld > 0 && g_get_monotonic_time() - mStreamRowFlushSince < 3000000)
+        return true;
+
+    mStreamRowFlushPending = false;
+
+    for (uint32_t index : mPendingStreamRemovals) {
+        if (!sinkInputWidgets.count(index))
+            continue;
+        streamsVBox->remove(*sinkInputWidgets[index]);
+        sinkInputWidgets.erase(index);
+    }
+    mPendingStreamRemovals.clear();
+
+    for (SinkInputWidget *w : mPendingStreamInsertions) {
+        if (sinkInputWidgets.count(w->index))
+            streamsVBox->append(*w);
+        w->unreference();
+    }
+    mPendingStreamInsertions.clear();
+
+    updateDeviceVisibility();
+    return false;
 }
 
 void MainWindow::removeSourceOutput(uint32_t index) {
