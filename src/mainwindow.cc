@@ -911,10 +911,16 @@ void MainWindow::updateSinkInput(const pa_sink_input_info &info) {
         sinkInputWidgets[info.index] = w = SinkInputWidget::create(this);
         w->setChannelMap(info.channel_map, true);
         if (mPointerButtonsHeld > 0) {
-            /* The reference stays with the pending list until the flush
-             * appends the widget, since the box only takes its own once
-             * the widget is added. */
-            mPendingStreamInsertions.push_back(w);
+            /* The reference travels with the deferred operation until the
+             * flush, since the box only takes its own once the widget is
+             * added. Operations flush in queue order, so an insertion
+             * followed by the stream dying still resolves correctly. */
+            uint32_t index = info.index;
+            mPendingRowOps.push_back([this, w, index]() {
+                if (sinkInputWidgets.count(index))
+                    streamsVBox->append(*w);
+                w->unreference();
+            });
             scheduleStreamRowFlush();
         }
         else {
@@ -980,8 +986,19 @@ void MainWindow::updateSourceOutput(const pa_source_output_info &info) {
 #if HAVE_SOURCE_OUTPUT_VOLUMES
         w->setChannelMap(info.channel_map, true);
 #endif
-        recsVBox->append(*w);
-        w->unreference();
+        if (mPointerButtonsHeld > 0) {
+            uint32_t index = info.index;
+            mPendingRowOps.push_back([this, w, index]() {
+                if (sourceOutputWidgets.count(index))
+                    recsVBox->append(*w);
+                w->unreference();
+            });
+            scheduleStreamRowFlush();
+        }
+        else {
+            recsVBox->append(*w);
+            w->unreference();
+        }
         w->index = info.index;
         w->clientIndex = info.client;
         is_new = true;
@@ -1079,8 +1096,19 @@ bool MainWindow::createEventRoleWidget() {
     };
 
     eventRoleWidget = RoleWidget::create();
-    streamsVBox->append(*eventRoleWidget);
-    eventRoleWidget->unreference();
+    if (mPointerButtonsHeld > 0) {
+        RoleWidget *w = eventRoleWidget;
+        mPendingRowOps.push_back([this, w]() {
+            if (eventRoleWidget == w && !w->get_parent())
+                streamsVBox->append(*w);
+            w->unreference();
+        });
+        scheduleStreamRowFlush();
+    }
+    else {
+        streamsVBox->append(*eventRoleWidget);
+        eventRoleWidget->unreference();
+    }
     eventRoleWidget->role = "sink-input-by-media-role:event";
     eventRoleWidget->setChannelMap(cm, true);
 
@@ -1107,8 +1135,20 @@ bool MainWindow::createEventRoleWidget() {
 
 void MainWindow::deleteEventRoleWidget() {
 
-    if (eventRoleWidget)
-        streamsVBox->remove(*eventRoleWidget);
+    if (eventRoleWidget) {
+        RoleWidget *w = eventRoleWidget;
+        if (mPointerButtonsHeld > 0 && w->get_parent()) {
+            w->reference();
+            mPendingRowOps.push_back([this, w]() {
+                if (w->get_parent())
+                    streamsVBox->remove(*w);
+                w->unreference();
+            });
+            scheduleStreamRowFlush();
+        }
+        else if (w->get_parent())
+            streamsVBox->remove(*w);
+    }
 
     eventRoleWidget = NULL;
 }
@@ -1702,25 +1742,23 @@ void MainWindow::removeSinkInput(uint32_t index) {
     if (!sinkInputWidgets.count(index))
         return;
 
-    SinkInputWidget *w = sinkInputWidgets[index];
-
-    /* A deferred insertion that dies before reaching the box never enters
-     * the removal path at all. */
-    auto pending = std::find(mPendingStreamInsertions.begin(), mPendingStreamInsertions.end(), w);
-    if (pending != mPendingStreamInsertions.end()) {
-        mPendingStreamInsertions.erase(pending);
-        sinkInputWidgets.erase(index);
-        w->unreference();
-        return;
-    }
-
     if (mPointerButtonsHeld > 0) {
-        mPendingStreamRemovals.push_back(index);
+        mPendingRowOps.push_back([this, index]() {
+            if (!sinkInputWidgets.count(index))
+                return;
+            SinkInputWidget *w = sinkInputWidgets[index];
+            if (w->get_parent())
+                streamsVBox->remove(*w);
+            sinkInputWidgets.erase(index);
+            updateDeviceVisibility();
+        });
         scheduleStreamRowFlush();
         return;
     }
 
-    streamsVBox->remove(*w);
+    SinkInputWidget *w = sinkInputWidgets[index];
+    if (w->get_parent())
+        streamsVBox->remove(*w);
     sinkInputWidgets.erase(index);
     updateDeviceVisibility();
 }
@@ -1745,20 +1783,9 @@ bool MainWindow::flushStreamRowChanges() {
 
     mStreamRowFlushPending = false;
 
-    for (uint32_t index : mPendingStreamRemovals) {
-        if (!sinkInputWidgets.count(index))
-            continue;
-        streamsVBox->remove(*sinkInputWidgets[index]);
-        sinkInputWidgets.erase(index);
-    }
-    mPendingStreamRemovals.clear();
-
-    for (SinkInputWidget *w : mPendingStreamInsertions) {
-        if (sinkInputWidgets.count(w->index))
-            streamsVBox->append(*w);
-        w->unreference();
-    }
-    mPendingStreamInsertions.clear();
+    for (auto &op : mPendingRowOps)
+        op();
+    mPendingRowOps.clear();
 
     updateDeviceVisibility();
     return false;
@@ -1768,7 +1795,23 @@ void MainWindow::removeSourceOutput(uint32_t index) {
     if (!sourceOutputWidgets.count(index))
         return;
 
-    recsVBox->remove(*sourceOutputWidgets[index]);
+    if (mPointerButtonsHeld > 0) {
+        mPendingRowOps.push_back([this, index]() {
+            if (!sourceOutputWidgets.count(index))
+                return;
+            SourceOutputWidget *w = sourceOutputWidgets[index];
+            if (w->get_parent())
+                recsVBox->remove(*w);
+            sourceOutputWidgets.erase(index);
+            updateDeviceVisibility();
+        });
+        scheduleStreamRowFlush();
+        return;
+    }
+
+    SourceOutputWidget *w = sourceOutputWidgets[index];
+    if (w->get_parent())
+        recsVBox->remove(*w);
     sourceOutputWidgets.erase(index);
     updateDeviceVisibility();
 }
@@ -1779,6 +1822,14 @@ void MainWindow::removeClient(uint32_t index) {
 }
 
 void MainWindow::removeAllWidgets() {
+    /* Teardown empties the boxes wholesale, so the drag-time deferral must
+     * neither queue nor apply here, or the loops below would never
+     * terminate. */
+    mPointerButtonsHeld = 0;
+    for (auto &op : mPendingRowOps)
+        op();
+    mPendingRowOps.clear();
+
     while (!sinkInputWidgets.empty())
         removeSinkInput(sinkInputWidgets.begin()->first);
     while (!sourceOutputWidgets.empty())
