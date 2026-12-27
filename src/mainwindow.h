@@ -34,7 +34,6 @@ class MainWindow;
 #endif
 
 #include <unordered_map>
-#include <functional>
 
 class CardWidget;
 class SinkWidget;
@@ -168,17 +167,6 @@ class MainWindow : public Gtk::Window {
     bool mStreamDeviceComboBoxWidthUpdatePending;
     Gtk::ScrolledWindow *mInitialHeightScrolledWindow;
     int mPointerButtonsHeld = 0;
-
-    /* Stream rows entering or leaving the stream and recording columns
-     * reallocate the column, which breaks an in-progress slider drag: the
-     * volume feedback sound pipewire plays appears as a stream mid-drag.
-     * Their insertion and removal is deferred while a button is held and
-     * flushed in order on release. */
-    void scheduleStreamRowFlush();
-    bool flushStreamRowChanges();
-    std::vector<std::function<void()>> mPendingRowOps;
-    bool mStreamRowFlushPending = false;
-    gint64 mStreamRowFlushSince = 0;
 };
 
 #endif
